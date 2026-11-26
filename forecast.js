@@ -171,22 +171,25 @@ var Forecast=(function(){
       remaining:cur.bal.remaining,saved:saved,bills:bills,ess:ess,hist:h,ride:ride,rideNow:rideNow,
       usual:{food:perDay(h,function(x){return x.food;}),shop:perDay(h,function(x){return x.shop;})}};
   }
+  function onlyBtn(){var s=load();return '<button type="button" class="btn sm fp-only" data-onlyfood aria-pressed="'+(s.onlyFood===true&&s.mode!=='shop')+'"'+(s.mode==='shop'?' hidden':'')+' title="Only bills come off Remaining; essentials, InDrive and the shopping cap are left out">Only food</button>';}
   function inputs(R){
     var s=load();
-    return {mode:s.mode==='shop'?'shop':'food',
+    return {mode:s.mode==='shop'?'shop':'food',onlyFood:s.onlyFood===true,
       shopCap:s.shopCap!=null?s.shopCap:null,foodCap:s.foodCap!=null?s.foodCap:null,
       adv:s.adv[R.id]||{},fees:s.fees};
   }
   // the whole budget, from Remaining down to what food (or shopping) can use
-  function compute(R,I){
+  // only: predicting food with essentials, InDrive and the shopping cap left out (bills still come off)
+  function compute(R,I,only){
+    only=only&&I.mode==='food';
     var bills=R.bills.reduce(function(a,b){return a+(b.on?b.amt:0);},0);
-    var ess=R.ess.reduce(function(a,e){return a+(e.amt||0);},0);
-    var ride=r100(R.ride.amt);
+    var ess=only?0:R.ess.reduce(function(a,e){return a+(e.amt||0);},0);
+    var ride=only?0:r100(R.ride.amt);
     var advIn=0,adv=0;
     PEOPLE.forEach(function(p){var a=I.adv[p.key]||{};adv+=a.amt||0;if(a.logged) advIn+=a.amt||0;});
     // an advance already logged in the sheet lowered Remaining, but it is paid out of Pay myself
     var money=R.remaining+advIn,base=money-bills-ess-ride;
-    var cap=I.mode==='food'?I.shopCap:I.foodCap,ft=R.food.today;
+    var cap=only?0:I.mode==='food'?I.shopCap:I.foodCap,ft=R.food.today;
     // a food cap covers the days left, today included, and today's logged food is already out of Remaining
     var need=cap==null?null:I.mode==='food'?cap:Math.max(0,cap-ft);
     var left=need==null?null:base-need;
@@ -197,7 +200,7 @@ var Forecast=(function(){
     var foodNeed=I.mode==='food'?Math.max(0,R.usual.food*R.days-ft):0;
     var short=left==null?0:Math.max(0,foodNeed-left,-left);
     var rec=short>0?Math.floor((R.saved-short)/100)*100:R.saved;
-    return {need:need,dayLimit:dayLimit,foodToday:ft,money:money,advIn:advIn,adv:adv,bills:bills,ess:ess,ride:ride,base:base,cap:cap,left:left,kept:R.saved,rec:rec,short:short,foodNeed:foodNeed};
+    return {only:only,need:need,dayLimit:dayLimit,foodToday:ft,money:money,advIn:advIn,adv:adv,bills:bills,ess:ess,ride:ride,base:base,cap:cap,left:left,kept:R.saved,rec:rec,short:short,foodNeed:foodNeed};
   }
 
   // ---------------------------------------------------------------- view
@@ -272,7 +275,7 @@ var Forecast=(function(){
       '<div class="fp-toprow">'+
       '<section class="pnl m-hero fp-hero" id="fp-hero"><div class="pnl-b">'+
         '<div class="fp-top"><div class="m-q">Can your Pay myself of <b>'+esc(fmt(R.saved))+'</b> stay untouched until '+esc(until)+'?</div>'+
-          '<div class="fp-mode"><span class="lbl">Predict</span><div class="seg" role="group" aria-label="What to predict"><button type="button" data-pmode="food" aria-pressed="'+foodMode+'">Food</button><button type="button" data-pmode="shop" aria-pressed="'+!foodMode+'">Shopping</button></div></div></div>'+
+          '<div class="fp-mode"><span class="lbl">Predict</span><div class="seg" role="group" aria-label="What to predict"><button type="button" data-pmode="food" aria-pressed="'+foodMode+'">Food</button><button type="button" data-pmode="shop" aria-pressed="'+!foodMode+'">Shopping</button></div>'+onlyBtn()+'</div></div>'+
         '<div class="m-v"><span class="m-pill"><b id="fp-icon"></b><span id="fp-word"></span></span></div>'+
         '<div class="m-k" id="fp-ans-k"></div><div class="m-big" id="fp-ans"></div><div class="m-day" id="fp-ans-d"></div>'+
         '<p class="m-lead" id="fp-lead"></p>'+
@@ -280,7 +283,7 @@ var Forecast=(function(){
       '</div></section>'+
       ui.pnl('fp-daily','Food per day','what you spent each day against your daily limit','<div class="fd-stats" id="fd-stats"></div><div class="fd-chart" id="fd-chart"></div>'+
         '<div class="legend sm"><span><i class="sw c1"></i>Food spent</span><span><i class="sw fd-oversw"></i>Over the limit</span><span><i class="sw fd-limsw"></i>Daily limit</span><span><i class="sw fd-usesw"></i>Your usual</span><span><i class="sw fd-ghostsw"></i>Compared cycle, same day</span></div>',
-        {cls:'',tools:fcmpPick()+'<div class="seg sm" role="group" aria-label="Days shown"><button type="button" data-frange="cycle" aria-pressed="'+(load().frange!=='60')+'">This cycle</button><button type="button" data-frange="60" aria-pressed="'+(load().frange==='60')+'">Last 60 days</button></div>'})+
+        {cls:'',tools:onlyBtn()+fcmpPick()+'<div class="seg sm" role="group" aria-label="Days shown"><button type="button" data-frange="cycle" aria-pressed="'+(load().frange!=='60')+'">This cycle</button><button type="button" data-frange="60" aria-pressed="'+(load().frange==='60')+'">Last 60 days</button></div>'})+
       '</div>'+
       // two columns that stack on their own, so a short card leaves no gap beside a tall one
       '<div class="fp-grid"><div class="fp-col">'+
@@ -401,6 +404,7 @@ var Forecast=(function(){
       else if(t.dataset.frange){s.frange=t.dataset.frange;save();$$('[data-frange]',root).forEach(function(x){x.setAttribute('aria-pressed',String(x===t));});var fc=$('.fd-cmp',root);if(fc) fc.hidden=s.frange==='60';update();}
       else if(t.dataset.level){s.level=t.dataset.level;save();$$('[data-level]',root).forEach(function(x){x.setAttribute('aria-pressed',String(x===t));});update();}
       else if(t.dataset.olfs!=null){setOlFS(t.dataset.olfs==='1');}
+      else if(t.hasAttribute('data-onlyfood')){s.onlyFood=!(s.onlyFood===true);save();update();}
       else if(t.hasAttribute('data-labreset')){s.lab=Object.assign({},LAB0);save();$$('[data-lab] input',root).forEach(function(x){x.value=s.lab[x.closest('[data-lab]').dataset.lab];});$$('[data-labm]',root).forEach(function(x){x.value=x.dataset.labm==='salFrom'?'0':'';});drawLab();}
       else if(t.dataset.hz){s.hz=+t.dataset.hz;save();$$('[data-hz]',root).forEach(function(x){x.setAttribute('aria-pressed',String(x===t));});update();}
       else if(t.dataset.add==='plan'){var M=months(1);s.planned=(s.planned||[]).concat([{ym:M[0].ym,label:'',amt:0}]);save();var inLab=!!t.closest('#fp-lab');rerender(function(){focusLast((inLab?'#fp-lab ':'#fp-out ')+'.ol-plan:not(.ol-inflow) .fp-lbl');});}
@@ -433,7 +437,9 @@ var Forecast=(function(){
   }
 
   function update(){
-    var I=inputs(R),C=compute(R,I),d=R.days,food=I.mode==='food';
+    var I=inputs(R),C=compute(R,I),d=R.days,food=I.mode==='food',Cfull=C;
+    if(food&&I.onlyFood) C=compute(R,I,true);
+    $$('[data-onlyfood]').forEach(function(b){b.setAttribute('aria-pressed',String(!!C.only));b.hidden=!food;});
     var what=food?'food':'shopping',capWhat=food?'shopping':'food';
     var lv,word,k,big,per,lead,usual=food?R.usual.food:R.usual.shop;
     if(C.left==null){
@@ -450,6 +456,8 @@ var Forecast=(function(){
         :lv==='good'?'Keep '+what+' under '+fmt(C.left)+' ('+fmt(pd)+' a day) and stick to your '+capWhat+' cap, and Pay myself stays untouched. You usually spend about '+fmt(usual)+' a day on '+what+'.'
         :'That is '+fmt(pd)+' a day for '+what+', less than the '+fmt(usual)+' a day you usually spend. Stay under it, or lower your '+capWhat+' cap, to keep Pay myself untouched'+(C.rec!==C.kept?'. If you eat as usual, lower Pay myself to '+fmt(C.rec)+' (recommended).':'.');
     }
+    // only food: no essentials, InDrive or shopping cap in the sums, so none in the words either
+    if(C.only&&lead) lead=lead.replace('Your bills, essentials, InDrive and shopping cap already come to','The bills still to pay already come to').replace(' and stick to your shopping cap,',',').replace(', or lower your shopping cap,',',').replace(' Lower a cap or an estimate to make room.','');
     $('#fp-hero').className='pnl m-hero fp-hero m-'+lv;
     $('#fp-icon').textContent={good:'✓',warning:'!',critical:'✕',none:'?'}[lv];
     $('#fp-word').textContent=word;$('#fp-ans-k').textContent=k;
@@ -461,14 +469,15 @@ var Forecast=(function(){
       row('Left for '+what,C.left==null?'–':esc(fmtS(C.left)),'tot fp-lead-row'+(C.left!=null&&C.left<0?' neg':''))+
       (C.advIn?row('Advances already logged, paid from Pay myself','+'+esc(fmt(C.advIn))):'')+
       row('Bills still to pay',neg(C.bills))+
+      (C.only?row('Monthly essentials, InDrive and shopping cap','<span class="fp-miss">left out (only food)</span>'):
       row('Monthly essentials',neg(C.ess))+
       row('InDrive (predicted, '+R.ride.days+' days)',neg(C.ride))+
       (food||C.cap==null?row('Your '+capWhat+' cap',C.cap==null?'<span class="fp-miss">not set</span>':neg(C.cap))
-        :row('Food: '+fmt(C.dayLimit)+' a day \u00d7 '+d+' days'+(C.foodToday?', less '+fmt(C.foodToday)+' already spent today':''),neg(C.need)))+
+        :row('Food: '+fmt(C.dayLimit)+' a day \u00d7 '+d+' days'+(C.foodToday?', less '+fmt(C.foodToday)+' already spent today':''),neg(C.need))))+
       row('Pay myself (as in the sheet)'+(C.adv?'; the '+fmt(C.adv)+' advance comes back next payday':''),esc(fmt(C.kept)))+
       (C.rec!==C.kept?row('Recommended Pay myself, to cover a '+fmt(C.short)+' shortfall'+(C.foodNeed>0?' (with your usual '+fmt(C.foodNeed)+' of food to payday)':''),esc(fmt(C.rec)),'tot fp-rec'):'');
     $('#fp-bills-t').textContent=fmt(C.bills);
-    $('#fp-ess-t').textContent=fmt(C.ess);
+    $('#fp-ess-t').textContent=fmt(Cfull.ess);
     // the predicted side
     var pv=$('#fp-pred');
     pv.textContent=C.left==null?'Set your '+capWhat+' cap first':fmtS(C.left);
@@ -488,7 +497,7 @@ var Forecast=(function(){
       var ad=I.adv[p.key]||{},fee=I.fees[p.key]!=null?I.fees[p.key]:p.fee,n=$('[data-next="'+p.key+'"]');
       n.textContent=ad.amt?'Next payday you pay '+fmt(Math.max(0,fee-ad.amt))+' instead of '+fmt(fee)+', and '+fmt(Math.min(ad.amt,fee))+' goes back to Pay myself.':'No advance this month.';
     });
-    drawOutlook(I,C);
+    drawOutlook(I,Cfull);
   }
 
 
