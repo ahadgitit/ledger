@@ -159,6 +159,10 @@ python3 -m http.server 8000
     - **Your goal:** a Pay myself amount and a month. It shows where Pay myself gets by then on your target and at your usual pace, against the goal, and when going modest falls short, how much you would need to save a month. **How to get there** works out what each month needs to save: months with planned money in or a planned expense save the most they can, spending modestly that month (all of the money in goes to Pay myself; for a planned expense it says the most that month can save, or how much comes out of Pay myself even then). What is still needed is spread over the other months as one amount on base salary (months with different pay or an advance save that amount plus or minus the difference), so they make up what planned-expense months cannot. If that amount needs deeper cuts than your cheaper months, those months cut just as deep, and it says how far staying within your cheaper months would get you. The amount is flagged against your cheaper months and fixed costs, and one button makes it your target.
 
   What you enter is kept in your browser.
+- **Weeks** shows what each week cost and where it went: the total against your usual week, day by day, every category down to the
+  single entry, what was different, a chart and a table of all weeks, spending by weekday and by week after payday. Usual is the middle
+  value of the 8 full weeks before, cut at the same weekday while a week is running. *Everyday only* leaves out bills, fees, groceries,
+  loans, single buys of 10,000 or more and refunded money. Weekly limits and the first day of the week are kept in this browser.
 - **Insights** looks across all cycles: what a normal month costs with big buys (10,000 or more) and refunded or passed-through money
   set apart, against your last pay; loans to Touheed against the transport fee (the fee is editable and the result is an estimate);
   others who owe you, from the Loaned category; what habits cost in a year; spending in the first 4 days after payday; the full cost of
@@ -178,6 +182,7 @@ python3 -m http.server 8000
 | `views.js` | Overview, Flows, Explorer, inspector and command palette |
 | `forecast.js` | Forecast workspace: this cycle's budget (bills, essentials, InDrive, advances, a food or shopping cap) and what is left for the other |
 | `insights.js` | Today and Insights workspaces, quick add |
+| `weeks.js` | Weeks workspace and the This week card on Today |
 | `brain.js` | Calculations behind them: typed entries, repeats, payday range, lending, normal month, rows to tidy |
 | `editor.js` | The Log entry form, the balances editor, and the writes behind quick add and row fixes |
 | `config.js` | OAuth client ID and sheet ID |

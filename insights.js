@@ -31,7 +31,8 @@ var Insights=(function(){
   /* What is left per day once the bills still due are set aside, on the budget the Forecast tab keeps
      (same Remaining, same ticked bills, same payday). Today's everyday spending is added back so the
      figure for the day does not shrink as you log it; fees, groceries and big buys simply leave less to share out. */
-  function budget(){
+  function budget(m){
+    if(m){M=m;M.cs=Logic.subscriptions(M.cyc,M.cyc.length-1);}
     var R=Forecast._model(M);
     if(R.msg) return {msg:R.msg};
     var C=Forecast._compute(R,Object.assign({},Forecast._inputs(R),{mode:'food'}),true);
@@ -172,7 +173,7 @@ var Insights=(function(){
   function todayView(){
     var B=budget();
     look=Object.assign(Brain.lookup(M.all),{guess:function(n){return window.LedgerEditor?LedgerEditor.guess(n):null;},cats:(window.LedgerEditor?LedgerEditor.cats:[]).map(function(c){return c.v;})});
-    return '<div class="two td"><div>'+heroPanel(B)+daysPanel()+'</div><div>'+quickPanel()+duePanel(B)+balPanel()+'</div></div>';
+    return '<div class="two td"><div>'+heroPanel(B)+(window.Weeks?Weeks.card(M,ui):'')+daysPanel()+'</div><div>'+quickPanel()+duePanel(B)+balPanel()+'</div></div>';
   }
 
   // =====================================================================

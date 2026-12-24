@@ -305,6 +305,59 @@ var Brain=(function(){
     });
   }
 
+  // ------------------------------------------------------------ weeks
+  // the first day of the week a day is in; dow is the weekday weeks start on (1 = Monday)
+  function weekStart(day,dow){return day-((ymd(day).w-dow+7)%7);}
+  /* Spending cut into whole weeks from the first cycle to today. lens 'all' is everything recorded as spent;
+     'day' keeps what you decide week to week: no bills, fees, groceries, loans, single buys of 10,000 or more,
+     or money that came straight back. Rows dated outside the cycles (a mistyped year) are left out and counted. */
+  function weekly(all,cyc,today,dow,lens){
+    var from=cyc[0].start,pass={},out=[],by={},lost=0;
+    if(lens==='day') refunds(all).forEach(function(r){pass[r.out.row]=1;});
+    for(var s=weekStart(from,dow);s<=today;s+=7){var w={start:s,end:s+6,open:s+6>=today,part:s<from,tx:[],total:0,day:[0,0,0,0,0,0,0],cat:{},item:{},seen:{}};out.push(w);by[s]=w;}
+    all.forEach(function(t){
+      if(t.day==null||t.day<from||t.day>today){if(isSpend(t)) lost++;return;}
+      var w=by[weekStart(t.day,dow)];w.seen[t.day-w.start]=1;
+      if(!isSpend(t)||(lens==='day'&&(!everyday(t)||pass[t.row]))) return;
+      w.tx.push(t);w.total+=t.amt;w.day[t.day-w.start]+=t.amt;w.cat[t.cat]=(w.cat[t.cat]||0)+t.amt;
+      var k=itemName(t),e=w.item[k]||(w.item[k]={key:k,v:0,n:0,cat:t.cat});e.v+=t.amt;e.n++;
+    });
+    out.lost=lost;return out;
+  }
+  // "laundry II" and "office transport 2" are the same thing as "laundry" and "office transport"
+  function itemName(t){return low(t.name).replace(/\s+(i{1,3}|iv|v|\d+)$/,'')||'?';}
+  /* The usual week: the middle value over up to n full weeks before week i, so one week with a generator in it
+     does not set the bar. days cuts each of them at the same weekday, to compare a week that is still running. */
+  function usualWeek(W,i,n,days){
+    var P=[];for(var j=i-1;j>=0&&P.length<n;j--) if(!W[j].part) P.push(W[j]);
+    var d=days==null?7:days,cut=P.map(function(w){
+      if(d>=7) return w;
+      var c={total:0,cat:{},item:{},day:w.day};
+      w.tx.forEach(function(t){if(t.day-w.start>=d) return;c.total+=t.amt;c.cat[t.cat]=(c.cat[t.cat]||0)+t.amt;var k=itemName(t);c.item[k]=c.item[k]||{v:0};c.item[k].v+=t.amt;});
+      return c;
+    });
+    return {n:P.length,total:median(cut.map(function(w){return w.total;})),
+      cat:function(k){return median(cut.map(function(w){return w.cat[k]||0;}));},
+      item:function(k){return median(cut.map(function(w){return w.item[k]?w.item[k].v:0;}));},
+      // what the days after this point usually add
+      rest:median(P.map(function(w){return sum(w.day.slice(d));})),
+      day:[0,1,2,3,4,5,6].map(function(x){return median(P.map(function(w){return w.day[x];}));})};
+  }
+  // average a day in the 1st, 2nd... week after payday, over the full cycles
+  function sincePayday(cyc,W){
+    var tx=[].concat.apply([],W.map(function(w){return w.tx;})),out=[];
+    for(var k=0;k<5;k++){
+      var v=0,d=0;
+      for(var i=0;i<cyc.length-1;i++){
+        var a=cyc[i].start+k*7,b=k===4?cyc[i+1].start:Math.min(a+7,cyc[i+1].start);
+        if(b<=a) continue;
+        d+=b-a;tx.forEach(function(t){if(t.day>=a&&t.day<b) v+=t.amt;});
+      }
+      out.push({k:k,day:d?v/d:0,days:d});
+    }
+    return out.filter(function(x){return x.days>=7;});
+  }
+
   // ------------------------------------------------------------ rows worth tidying
   function lev(a,b){
     var d=[];for(var j=0;j<=b.length;j++) d.push(j);
@@ -352,6 +405,6 @@ var Brain=(function(){
     return out.sort(function(a,b){return b.row-a.row;});
   }
 
-  return {parseText:parseText,parseLine:parseLine,splitText:splitText,lookup:lookup,frequents:frequents,lastDays:lastDays,paydayRange:paydayRange,
+  return {weekStart:weekStart,weekly:weekly,usualWeek:usualWeek,sincePayday:sincePayday,itemName:itemName,parseText:parseText,parseLine:parseLine,splitText:splitText,lookup:lookup,frequents:frequents,lastDays:lastDays,paydayRange:paydayRange,
     people:people,driverAccount:driverAccount,homeCosts:homeCosts,splurge:splurge,prices:prices,oneOffs:oneOffs,refunds:refunds,normal:normal,lateDaily:lateDaily,everyday:everyday,asLine:asLine,tidy:tidy,median:median,sum:sum,ymd:ymd,num:num,isSpend:isSpend,low:low};
 })();
