@@ -817,8 +817,68 @@
     d.addEventListener('close',function(){var h=d.querySelector('.hint-line');if(h){h.textContent='';h.classList.remove('bad');}});
   });
 
+  // =====================================================================
+  // Several entries at once (Quick add on the Today tab), and one-cell fixes (Insights)
+  // =====================================================================
+  function rowFrom(e){return [e.name,e.amt,e.desc,toSheetDate(new Date(e.day*86400000).toISOString().slice(0,10)),e.mode,catValue(e.cat)||e.cat];}
+  // what a list of entries does to the balances of the latest month: [{acct,row,old,next}]
+  function manyChanges(rows,list){
+    var hs=headings(rows),b=hs.length?blocks(rows).filter(function(x){return x.head===hs[hs.length-1]+1;})[0]:null,d={};
+    if(!b) return [];
+    list.forEach(function(r){var f=effect(r[5],r[4],r[1]);if(f) d[f.acct]=(d[f.acct]||0)+f.delta;});
+    return Object.keys(d).filter(function(k){return Math.abs(d[k])>0.001&&b.acc[k];}).map(function(k){var a=b.acc[k];return {acct:k,row:a.row,old:a.value,next:a.value+d[k]};});
+  }
+  function sameRow(a,b){return cell(a,0)===String(b[0])&&Math.abs(Logic.num(cell(a,1))-b[1])<0.001&&cell(a,3)===b[3];}
+  function saveMany(entries,adjust){
+    var list=entries.map(rowFrom),pl,done=[],range,note='';
+    return needToken().then(function(){return L.get('Tracking!A1:G5000');}).then(function(rows){
+      pl=placement(rows);
+      if(!pl) throw new Error('No month heading found in column A of the Tracking tab.');
+      var ch=adjust?manyChanges(rows,list):[];
+      range='Tracking!A'+pl.row+':F'+(pl.row+list.length-1);
+      return L.put(range,list).then(function(){return L.get(range);}).then(function(back){
+        if(!list.every(function(r,i){return sameRow(back[i]||[],r);})) throw Object.assign(new Error('The rows were written but did not read back as expected. Check rows '+pl.row+' to '+(pl.row+list.length-1)+' in the sheet before adding them again.'),{code:'written'});
+        // the entries are in by now, so a balance that fails is reported, not treated as nothing saved
+        return writeBal(ch).then(function(d){done=d;if(d.length<ch.length) note=' A balance that is a formula was left as it is.';}).catch(function(e){note=' The balances could not be updated ('+fail(e)+')';});
+      });
+    }).then(function(){
+      L.refresh();
+      var n=list.length,one=n===1?list[0][0]+' · '+fmt(Math.abs(list[0][1])):n+' entries';
+      toast('Added '+one+' to '+pl.cycle+', row'+(n===1?' '+pl.row:'s '+pl.row+' to '+(pl.row+n-1))+'.'+balNote(done)+note,[{label:'Undo',run:function(){undoMany(pl,list,range,done);}}]);
+    });
+  }
+  function undoMany(pl,list,range,done){
+    var note='';
+    needToken().then(function(){return L.get('Tracking!A1:G5000');}).then(function(rows){
+      if(!list.every(function(r,i){return sameRow(rows[pl.row-1+i]||[],r);})) throw Object.assign(new Error('Those rows have changed since they were added, so they were left alone.'),{code:'undo'});
+      if(rows.slice(pl.row-1+list.length).some(filled)) throw Object.assign(new Error('Entries were added after them. Delete them one by one from the Explorer instead.'),{code:'undo'});
+      return L.clear(range).then(function(){
+        var ok=done.filter(function(c){return Math.abs(numOr0(cell(rows[c.row-1],6))-c.next)<0.001;});
+        if(ok.length<done.length) note=' A balance changed since was left as it is.';
+        return ok.length?L.batch(ok.map(function(c){return {range:'Tracking!G'+c.row,values:[[c.old]]};})):null;
+      });
+    }).then(function(){L.refresh();toast('Removed '+(list.length===1?list[0][0]:list.length+' entries')+'.'+note);})
+      .catch(function(e){toast(e&&e.code==='undo'?e.message:fail(e));});
+  }
+  // rewrite single cells, each only if it still holds what was shown: [{row, col, i, from, to}]
+  function fixCells(list){
+    return needToken().then(function(){return L.get('Tracking!A1:G5000');}).then(function(rows){
+      var ok=list.filter(function(f){return cell(rows[f.row-1],f.i)===f.from;});
+      if(!ok.length) throw Object.assign(new Error('That row changed in the sheet since. Refresh and look again.'),{code:'undo'});
+      var put=function(k){return L.batch(ok.map(function(f){return {range:'Tracking!'+f.col+f.row,values:[[f[k]]]};}));};
+      return put('to').then(function(){
+        L.refresh();
+        toast('Fixed '+(ok.length===1?'row '+ok[0].row:ok.length+' rows')+'.'+(ok.length<list.length?' '+(list.length-ok.length)+' had changed and were left alone.':''),
+          [{label:'Undo',run:function(){needToken().then(function(){return put('from');}).then(function(){L.refresh();toast('Put back.');}).catch(function(e){toast(fail(e));});}}]);
+      });
+    }).catch(function(e){toast(e&&e.code==='undo'?e.message:fail(e));});
+  }
+
   window.LedgerEditor={
-    toast:toast,
+    toast:toast,cats:CATS,modes:MODES,catValue:catValue,catLabel:catLabel,
+    guess:function(name){for(var i=0;i<GUESS.length;i++) if(GUESS[i][0].test(name)) return GUESS[i][1];return null;},
+    changes:function(entries){return manyChanges(L.S.tracking||[],entries.map(rowFrom));},
+    saveMany:saveMany,fixCells:fixCells,
     sync:function(){
       var st=L.state(),on=(st==='ready'||st==='signedout')&&!!L.S.tracking;
       $('#add').hidden=!on;$('#bal').hidden=!on;$('#cyc').hidden=!on;$('#fab').hidden=!on;

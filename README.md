@@ -97,6 +97,16 @@ python3 -m http.server 8000
 
 ## Workspaces
 
+- **Today** (the first page) answers what you can spend. It shows what is left for today, the amount a day until payday once the
+  bills still due are set aside, how long the money lasts at your usual pace for this part of the month, and the same amount for your
+  earliest, usual and latest payday, taken from when past cycles started. It uses the same budget and payday as the Forecast tab.
+  - **Quick add** takes one entry per line: `lunch 670 chaat`, `indrive 420 cash`, `yesterday snacks 300`, `+500 from sam`,
+    `22/12 shoes 3,000 #shopping`. A line with only a date applies to the lines under it. The category and account come from the last time
+    you logged the same thing, and each line can be corrected before saving. All lines are written in one go, ABL, Sadapay and Cash in
+    column G are updated, and one Undo reverses everything. What you typed is kept in the browser until it reaches the sheet.
+    Buttons underneath add the entries you repeat most, suited to the time of day.
+  - **Last 14 days** marks days with nothing logged, **Still to pay** turns a due bill into a ready-made line, and the account tiles
+    open the Balances form.
 - **Overview** is the command centre:
   - a KPI strip
   - **Spend trajectory**: cumulative spend with switchable layers for the previous cycle, an even pace to payday and the largest expenses, plus a crosshair that lists each day's transactions
@@ -149,6 +159,11 @@ python3 -m http.server 8000
     - **Your goal:** a Pay myself amount and a month. It shows where Pay myself gets by then on your target and at your usual pace, against the goal, and when going modest falls short, how much you would need to save a month. **How to get there** works out what each month needs to save: months with planned money in or a planned expense save the most they can, spending modestly that month (all of the money in goes to Pay myself; for a planned expense it says the most that month can save, or how much comes out of Pay myself even then). What is still needed is spread over the other months as one amount on base salary (months with different pay or an advance save that amount plus or minus the difference), so they make up what planned-expense months cannot. If that amount needs deeper cuts than your cheaper months, those months cut just as deep, and it says how far staying within your cheaper months would get you. The amount is flagged against your cheaper months and fixed costs, and one button makes it your target.
 
   What you enter is kept in your browser.
+- **Insights** looks across all cycles: what a normal month costs with big buys (10,000 or more) and refunded or passed-through money
+  set apart, against your last pay; loans to Touheed against the transport fee (the fee is editable and the result is an estimate);
+  others who owe you, from the Loaned category; what habits cost in a year; spending in the first 4 days after payday; the full cost of
+  home across categories; untracked money; and **Rows worth a look**, which finds wrong years, misspelt names, bills in the wrong
+  category and duplicate rows. A fix changes one cell, only if it still holds what was shown, and can be undone.
 - **Ctrl/Cmd + K** opens a command palette to jump to views, actions, items and transactions.
 
 ## Files
@@ -162,7 +177,9 @@ python3 -m http.server 8000
 | `app.js` | Google sign-in, Sheets API calls, caching and change notifications |
 | `views.js` | Overview, Flows, Explorer, inspector and command palette |
 | `forecast.js` | Forecast workspace: this cycle's budget (bills, essentials, InDrive, advances, a food or shopping cap) and what is left for the other |
-| `editor.js` | The Log entry form and the balances editor |
+| `insights.js` | Today and Insights workspaces, quick add |
+| `brain.js` | Calculations behind them: typed entries, repeats, payday range, lending, normal month, rows to tidy |
+| `editor.js` | The Log entry form, the balances editor, and the writes behind quick add and row fixes |
 | `config.js` | OAuth client ID and sheet ID |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installable web app: manifest, offline shell, icons |
 | `.github/workflows/pages.yml` | Deploys to GitHub Pages |

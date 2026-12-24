@@ -18,15 +18,17 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#/overview" data-view="overview" aria-label="Ledger overview">
+  <a class="brand" href="#/today" data-view="today" aria-label="Ledger, today">
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 18h16" class="lg-a"/><path d="M6 15l4-5 3 3 5-7" class="lg-b"/><circle cx="18" cy="6" r="1.8" class="lg-c"/></svg>
     <span>LEDGER</span><em>Expense intelligence</em>
   </a>
   <nav class="tabs" id="tabs" aria-label="Workspaces">
+    <a href="#/today" data-view="today"><span class="ti">&#9678;</span>Today</a>
     <a href="#/overview" data-view="overview"><span class="ti">&#9635;</span>Overview</a>
     <a href="#/flows" data-view="flows"><span class="ti">&#8780;</span>Flows</a>
     <a href="#/explorer" data-view="explorer"><span class="ti">&#9783;</span>Explorer</a>
     <a href="#/forecast" data-view="forecast"><span class="ti">&#9672;</span>Forecast</a>
+    <a href="#/insights" data-view="insights"><span class="ti">&#9636;</span>Insights</a>
   </nav>
   <button type="button" class="cmdk" id="cmdk" aria-label="Search and commands"><span class="ci">&#9906;</span><span class="ct">Search objects, actions&hellip;</span><kbd>Ctrl K</kbd></button>
   <div class="sync off" id="sync" title="Sheet sync"><i></i><span id="sync-t">OFFLINE</span><time id="sync-time">&ndash;</time></div>
@@ -108,10 +110,12 @@
 
 <script src="config.js"></script>
 <script src="logic.js"></script>
+<script src="brain.js"></script>
 <script src="viz.js"></script>
 <script src="app.js"></script>
 <script src="views.js"></script>
 <script src="forecast.js"></script>
+<script src="insights.js"></script>
 <script src="editor.js"></script>
 </body>
 </html>

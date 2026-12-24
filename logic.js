@@ -196,7 +196,8 @@ const Logic=(function(){
         q.tx.forEach(function(t){
           if(!(t.amt>0)||subKey(t)!==s.key) return;
           paid+=t.amt;n++;
-          if(!last||(t.day!=null&&(last.day==null||t.day>=last.day))) last={day:t.day,amt:t.amt};
+          // the bill itself, not a small top-up logged after it
+          if(!last||t.amt>last.amt||(t.amt===last.amt&&t.day!=null)) last={day:t.day,amt:t.amt};
         });
         return {paid:paid,n:n,last:last};
       });
@@ -207,7 +208,10 @@ const Logic=(function(){
       if(c.n>0){status='paid';amount=c.paid;when=c.last?c.last.day:null;}
       else if(seen>=2){
         let ex=null;
-        for(let j=idx-1;j>=0;j--){ if(per[j].n>0){ex=per[j].last;break;} }
+        // the last real bill: a cycle that only holds a small extra says nothing about the next one
+        const past=per.slice(0,idx).filter(function(x){return x.n>0;}).map(function(x){return x.last.amt;}).sort(function(a,b){return a-b;});
+        const usual=past.length?past[past.length>>1]:0;
+        for(let j=idx-1;j>=0;j--){ if(per[j].n>0&&per[j].last.amt>=usual/2){ex=per[j].last;break;} }
         if(ex){
           amount=ex.amt;
           when=ex.day!=null?dueDate(p,domOf(ex.day)):null;

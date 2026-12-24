@@ -1409,5 +1409,8 @@ var Forecast=(function(){
   function billAmt(cycleStart,key){var o=(load().bills[String(cycleStart)]||{})[key];return o&&o.amt!=null?o.amt:null;}
   function setBillAmt(cycleStart,key,v){var s=load(),b=s.bills[String(cycleStart)]=s.bills[String(cycleStart)]||{};b[key]=b[key]||{};b[key].amt=v;save();}
 
-  return {billAmt:billAmt,setBillAmt:setBillAmt,view:view,draw:draw,_model:model,_compute:compute,_inputs:inputs};
+  function fee(key){var s=load();return s.fees[key]!=null?s.fees[key]:(PEOPLE.filter(function(p){return p.key===key;})[0]||{}).fee||0;}
+  function setFee(key,v){var s=load();s.fees[key]=v;save();}
+
+  return {billAmt:billAmt,setBillAmt:setBillAmt,fee:fee,setFee:setFee,view:view,draw:draw,_model:model,_compute:compute,_inputs:inputs};
 })();

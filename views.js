@@ -25,12 +25,12 @@
 
   // ---- UI state, kept per browser ----
   var LSU='ledger.ui';
-  var U={fx:false,view:'overview',layers:{prev:true,pace:true,events:true},ex:{type:'tx',scope:'period',q:'',cats:[],modes:[],min:0,sort:'day',dir:-1,sel:null}};
+  var U={fx:false,view:'today',layers:{prev:true,pace:true,events:true},ex:{type:'tx',scope:'period',q:'',cats:[],modes:[],min:0,sort:'day',dir:-1,sel:null}};
   // groups: categories joined into one node on the Flows chart, each {id, name, cats}
   U.groups=[];
   try{var u=JSON.parse(localStorage.getItem(LSU)||'null');if(u){U.layers=Object.assign(U.layers,u.layers||{});if(u.ex){U.ex.type=u.ex.type||'tx';U.ex.scope=u.ex.scope||'period';}if(Array.isArray(u.groups)) U.groups=u.groups.filter(function(g){return g&&g.id&&Array.isArray(g.cats);});}}catch(e){}
   function saveU(){try{localStorage.setItem(LSU,JSON.stringify({layers:U.layers,ex:{type:U.ex.type,scope:U.ex.scope},groups:U.groups}));}catch(e){}}
-  function viewFromHash(){var m=/^#\/(overview|flows|explorer|forecast)/.exec(location.hash);return m?m[1]:'overview';}
+  function viewFromHash(){var m=/^#\/(today|overview|flows|explorer|forecast|insights)/.exec(location.hash);return m?m[1]:'today';}
   U.view=viewFromHash();
 
   // =====================================================================
@@ -62,7 +62,7 @@
     var fb=isCycle?Logic.foodBudget(cur,cur.bal,sub,today):null;
     var rides=Logic.rides(periods);
     return {parsed:parsed,all:parsed.all,periods:periods,i:i,cur:cur,prev:prev,aggs:aggs,A:A,B:B,isCycle:isCycle,unit:isCycle?'cycle':'month',
-      bal:bal,balSrc:balSrc,sub:sub,fb:fb,rides:rides,today:today,inc:isCycle?S.income[cur.label]:null};
+      bal:bal,balSrc:balSrc,sub:sub,fb:fb,rides:rides,today:today,cyc:cyc};
   }
   function rangeText(p){return fmtDay(p.start)+' – '+(p.open?'today':fmtDay(p.end));}
 
@@ -882,6 +882,8 @@
     q=q.trim().toLowerCase();
     var out=[];
     var acts=[
+      {g:'Go to',t:'Today',s:'What you can spend, quick add, what is due',run:function(){go('today');}},
+      {g:'Go to',t:'Insights',s:'Who owes you, what a month costs, sheet tidy-up',run:function(){go('insights');}},
       {g:'Go to',t:'Overview',s:'Command centre',run:function(){go('overview');}},
       {g:'Go to',t:'Flows',s:'Account → category → item',run:function(){go('flows');}},
       {g:'Go to',t:'Explorer',s:'Every transaction and item',run:function(){go('explorer');}},
@@ -938,15 +940,18 @@
     renderCtx();
     if(M.empty){v.className='view';v.innerHTML='<div class="gate"><div class="gate-card"><h1>No entries found</h1><p>Nothing in the Tracking tab matched the expected columns: Expense, Amount, Description, Date, Payment mode, Category, under a month heading.</p></div></div>';return;}
     v.className='view v-'+U.view;
+    // these two always look at the latest month, so there is no period to pick
+    document.body.classList.toggle('no-ctx',U.view==='today'||U.view==='insights');
     var y=window.scrollY;
-    if(U.view==='forecast'&&window.Forecast){v.innerHTML=Forecast.view(M,UI);Forecast.draw(UI);}
+    if((U.view==='today'||U.view==='insights')&&window.Insights) Insights.show(U.view,v,M,UI);
+    else if(U.view==='forecast'&&window.Forecast){v.innerHTML=Forecast.view(M,UI);Forecast.draw(UI);}
     else if(U.view==='flows'){v.innerHTML=flows();drawSankey();}
     else if(U.view==='explorer'){v.innerHTML=explorer();exTable();}
     else{v.innerHTML=overview();drawTrajectory();drawTree();drawHeat();drawRides();drawTouheed();}
     window.scrollTo(0,y);
   }
 
-  var UI={pnl:pnl,kpi:kpi,showTip:showTip,hideTip:hideTip,rerender:function(){render();},clearSel:function(){U.ex.sel=null;if(U.view==='explorer') exTable();}};
+  var UI={pnl:pnl,kpi:kpi,tag:function(c){return tag(catName(c));},showTip:showTip,hideTip:hideTip,rerender:function(){render();},clearSel:function(){U.ex.sel=null;if(U.view==='explorer') exTable();}};
   window.LedgerUI=UI;
 
   // ---- tooltip ----
