@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ledger</string>
+    <string name="add">Add an expense</string>
+    <string name="add_short">Add expense</string>
+    <string name="tile">Add expense</string>
+    <string name="widget">Balances and quick add</string>
+    <string name="widget_about">ABL, Sadapay and Cash, what is left today, and one tap to add</string>
+    <string name="check">Check accounts</string>
+</resources>

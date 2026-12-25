@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add" android:icon="@drawable/ic_short_add" android:shortcutShortLabel="@string/add_short"><intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.ahadgitit.ledger" android:targetClass="io.github.ahadgitit.ledger.AddActivity"/></shortcut>
+    <shortcut android:shortcutId="check" android:icon="@drawable/ic_short_check" android:shortcutShortLabel="@string/check"><intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.ahadgitit.ledger" android:targetClass="io.github.ahadgitit.ledger.MainActivity"><extra android:name="balances" android:value="true"/></intent></shortcut>
+</shortcuts>

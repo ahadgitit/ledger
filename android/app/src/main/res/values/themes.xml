@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF111418</color>
+    <style name="Theme.Ledger" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="Theme.Ledger.Start" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_fg</item>
+        <item name="postSplashScreenTheme">@style/Theme.Ledger</item>
+    </style>
+    <!-- the quick add window lies over whatever is open -->
+    <style name="Theme.Ledger.Over" parent="Theme.Ledger">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+    </style>
+    <style name="WLabel"><item name="android:textColor">#FF8F99A8</item><item name="android:textSize">12sp</item><item name="android:maxLines">1</item><item name="android:ellipsize">end</item><item name="android:includeFontPadding">false</item></style>
+    <style name="WFig"><item name="android:textColor">#FFF6F7F9</item><item name="android:textSize">16sp</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:fontFeatureSettings">tnum</item><item name="android:maxLines">1</item><item name="android:ellipsize">end</item><item name="android:includeFontPadding">false</item></style>
+    <style name="WChip"><item name="android:layout_width">0dp</item><item name="android:layout_height">match_parent</item><item name="android:layout_weight">1</item><item name="android:orientation">vertical</item><item name="android:gravity">center</item><item name="android:background">@drawable/w_chip</item><item name="android:paddingStart">8dp</item><item name="android:paddingEnd">8dp</item></style>
+</resources>
