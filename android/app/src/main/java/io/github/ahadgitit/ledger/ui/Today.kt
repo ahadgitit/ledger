@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import io.github.ahadgitit.ledger.core.*
 import io.github.ahadgitit.ledger.data.*
 import kotlin.math.abs
-import kotlin.math.max
 import kotlin.math.min
 
 @Composable fun Page(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
@@ -34,7 +33,8 @@ import kotlin.math.min
 @Composable fun TodayScreen(nav: Nav, b: Book) {
     val store = nav.store; val prefs by store.prefs.collectAsStateC()
     Page {
-        Hero(nav, b); Accounts(nav, b)
+        b.noModel?.takeIf { it.payday }?.let { m -> Panel("Payday") { Small(m.msg, color = C.ink2); Gap(); Primary("Start the new month", Modifier.fillMaxWidth()) { nav.full = Full.Cycle } } }
+        Money(nav, b)
         val tw = remember(b, prefs.dow) { if (b.cycles.isEmpty()) null else Brain.weekly(b.all, b.cycles, b.today, prefs.dow, false).list }
         if (!tw.isNullOrEmpty()) ThisWeek(nav, b, tw)
         b.now?.let { Due(nav, b, it) }
@@ -46,38 +46,19 @@ import kotlin.math.min
     }
 }
 
-@Composable private fun Hero(nav: Nav, b: Book) {
-    val n = b.now
-    if (n == null) {
-        val m = b.noModel ?: return
-        Panel("Left to spend today") { Small(m.msg, color = C.ink2); if (m.payday) { Gap(); Primary("Start the new month", Modifier.fillMaxWidth()) { nav.full = Full.Cycle } } }
-        return
-    }
-    val m = n.m
+/** What you have: Remaining, the savings, and how far ABL is above them. The other accounts and the check follow. */
+@Composable private fun Money(nav: Nav, b: Book) {
+    val bal = b.balance ?: return; val off = bal.offset; val abl = bal.acc["ABL"]; val saved = b.saved
     Panel {
-        Small("Left to spend today", color = C.ink2); Text(fmtS(n.left), style = T.hero, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Small(if (n.spentToday > 0) "${fmt(n.spentToday)} spent of ${fmt(max(0.0, n.day))} for today" else "Nothing spent yet today", color = C.ink2); Gap()
-        val f = if (n.day > 0) (n.spentToday / n.day).coerceIn(0.0, 1.0).toFloat() else 1f
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(C.raise)) { if (f > 0) Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(C.accent)) }
+        Row(Modifier.slim(), verticalAlignment = Alignment.CenterVertically) { Small("Remaining", Modifier.weight(1f), C.ink2); LinkText("Check") { nav.sheet = Sheet.Balances } }
+        Text(fmtS(bal.remaining), style = T.hero, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Gap(14.dp)
-        Row { Kpi("Until payday", plural(m.days, "day"), Modifier.weight(1f), dm(m.pay)); Kpi("Free money", fmtS(n.free), Modifier.weight(1f), "after ${fmt(max(0.0, m.remaining - n.free))} of bills") }
-        if (n.out != null && n.late != null) {
-            Gap(); Rule(); Gap(10.dp)
-            val short = m.pay - n.out
-            Small(if (short <= 0) "At your usual ${fmt(n.late)} a day this money lasts past payday." else "At your usual ${fmt(n.late)} a day this money lasts until ${dm(n.out - 1)}, ${plural(short, "day")} before payday. ${fmt(max(0.0, n.per(m.pay)))} a day gets you there.", color = C.ink2)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Kpi("Savings", saved?.let { fmtS(it).replace("Rs ", "") } ?: "\u2013", Modifier.weight(1f), "Pay myself")
+            Kpi("In ABL", abl?.let { fmtS(it).replace("Rs ", "") } ?: "\u2013", Modifier.weight(1f).clickable { nav.sheet = Sheet.Balances }, if (abl == null || saved == null) null else aboveSavings(abl - saved))
         }
-    }
-}
-
-@Composable private fun Accounts(nav: Nav, b: Book) {
-    val bal = b.balance ?: return; val off = bal.offset
-    Panel("Accounts", right = { LinkText("Check") { nav.sheet = Sheet.Balances } }) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Grid.ACCOUNTS.forEach { a -> Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(C.raise).clickable { nav.sheet = Sheet.Balances }.padding(horizontal = 10.dp, vertical = 12.dp)) { Small(a, lines = 1); Text(bal.acc[a]?.let { fmtS(it).replace("Rs ", "") } ?: "\u2013", style = T.num.copy(fontSize = T.head.fontSize), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
-        }
-        Gap(10.dp)
-        bal.acc["At home"]?.takeIf { it != 0.0 }?.let { Line("At home", fmtS(it)) }
-        b.model?.let { Line("Remaining this month", fmtS(bal.remaining)); Line("Savings kept inside", fmt(it.saved)) }
+        Gap(12.dp); Rule()
+        listOf("Sadapay", "Cash", "At home").forEach { a -> bal.acc[a]?.takeIf { a != "At home" || it != 0.0 }?.let { Line(a, fmtS(it), onClick = { nav.sheet = Sheet.Balances }) } }
         if (off != null) {
             Rule(6.dp)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -87,6 +68,7 @@ import kotlin.math.min
         }
     }
 }
+fun aboveSavings(d: Double) = if (abs(d) < 1) "same as savings" else "${group(abs(d))} ${if (d > 0) "above" else "below"} savings"
 
 @Composable private fun ThisWeek(nav: Nav, b: Book, w: List<Brain.Week>) {
     val k = w.last(); val days = min(7, b.today - k.start + 1); val u = remember(w) { Brain.usualWeek(w, w.size - 1, 8, days) }
@@ -100,7 +82,7 @@ import kotlin.math.min
 
 @Composable private fun Due(nav: Nav, b: Book, n: Forecast.Today) {
     if (n.due.isEmpty()) return
-    Panel("Still to pay", sub = "${fmt(n.due.sumOf { it.amt })} before ${dm(n.m.pay)}, already taken out of the figures above") {
+    Panel("Still to pay", sub = "${fmt(n.due.sumOf { it.amt })} before ${dm(n.m.pay)}, still inside Remaining") {
         n.due.forEach { d ->
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(d.label, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis); Small(listOfNotNull(group(d.amt), d.day?.let { "usually around the ${ordinal(ymd(it).d)}" }).joinToString(" \u00b7 ")) }

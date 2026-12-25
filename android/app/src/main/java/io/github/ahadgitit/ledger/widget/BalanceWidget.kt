@@ -36,8 +36,8 @@ class BalanceWidget : AppWidgetProvider() {
             val home = go(c, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), 1)
             setOnClickPendingIntent(android.R.id.background, home); setOnClickPendingIntent(R.id.add, if (b == null) home else go(c, AddActivity.intent(c), 2))
             fun f(v: Double?) = if (v == null) "\u2013" else if (p.hideWidget) "\u2022\u2022\u2022\u2022" else (if (jround(v) < 0) "\u2212" else "") + group(v)
-            val bal = b?.balance; val n = b?.now
-            setTextViewText(R.id.label, if (b == null) "Ledger" else if (n != null) (if (w < 250) "Left today" else "Left to spend today") else "Remaining"); setTextViewText(R.id.left, if (b == null) "Tap to connect" else f(n?.left ?: bal?.remaining))
+            val bal = b?.balance
+            setTextViewText(R.id.label, if (b == null) "Ledger" else "Remaining"); setTextViewText(R.id.left, if (b == null) "Tap to connect" else f(bal?.remaining))
             ACC.forEachIndexed { i, v -> setTextViewText(v, f(bal?.acc?.get(Grid.ACCOUNTS[i]))) }
             setOnClickPendingIntent(R.id.accounts, if (b == null) home else go(c, Intent(c, MainActivity::class.java).putExtra("balances", true).setAction("check").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), 3))
             val wait = b?.waiting?.size ?: 0; val off = bal?.offset

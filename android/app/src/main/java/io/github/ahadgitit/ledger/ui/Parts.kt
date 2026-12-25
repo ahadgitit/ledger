@@ -45,7 +45,7 @@ import kotlin.math.abs
         content()
     }
 }
-private fun Modifier.slim() = layout { m, c -> val p = m.measure(c); val h = minOf(p.height, 30.dp.roundToPx()); layout(p.width, h) { p.place(0, (h - p.height) / 2) } }
+fun Modifier.slim() = layout { m, c -> val p = m.measure(c); val h = minOf(p.height, 30.dp.roundToPx()); layout(p.width, h) { p.place(0, (h - p.height) / 2) } }
 @Composable fun Small(t: String, modifier: Modifier = Modifier, color: Color = C.muted, align: TextAlign? = null, lines: Int = Int.MAX_VALUE) = Text(t, modifier, style = T.small, color = color, textAlign = align, maxLines = lines, overflow = TextOverflow.Ellipsis)
 @Composable fun Dot(c: Color, size: Dp = 8.dp) = Box(Modifier.size(size).clip(CircleShape).background(c))
 @Composable fun Gap(h: Dp = 12.dp) = Spacer(Modifier.height(h))

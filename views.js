@@ -25,12 +25,12 @@
 
   // ---- UI state, kept per browser ----
   var LSU='ledger.ui';
-  var U={fx:false,view:'today',layers:{prev:true,pace:true,events:true},ex:{type:'tx',scope:'period',q:'',cats:[],modes:[],min:0,sort:'day',dir:-1,sel:null}};
+  var U={fx:false,view:'overview',layers:{prev:true,pace:true,events:true},ex:{type:'tx',scope:'period',q:'',cats:[],modes:[],min:0,sort:'day',dir:-1,sel:null}};
   // groups: categories joined into one node on the Flows chart, each {id, name, cats}
   U.groups=[];
   try{var u=JSON.parse(localStorage.getItem(LSU)||'null');if(u){U.layers=Object.assign(U.layers,u.layers||{});if(u.ex){U.ex.type=u.ex.type||'tx';U.ex.scope=u.ex.scope||'period';}if(Array.isArray(u.groups)) U.groups=u.groups.filter(function(g){return g&&g.id&&Array.isArray(g.cats);});}}catch(e){}
   function saveU(){try{localStorage.setItem(LSU,JSON.stringify({layers:U.layers,ex:{type:U.ex.type,scope:U.ex.scope},groups:U.groups}));}catch(e){}}
-  function viewFromHash(){var m=/^#\/(today|weeks|overview|flows|explorer|forecast|insights)/.exec(location.hash);return m?m[1]:'today';}
+  function viewFromHash(){var m=/^#\/(today|weeks|overview|flows|explorer|forecast|insights)/.exec(location.hash);return m?m[1]:'overview';}
   U.view=viewFromHash();
 
   // =====================================================================
@@ -884,10 +884,10 @@
     q=q.trim().toLowerCase();
     var out=[];
     var acts=[
+      {g:'Go to',t:'Overview',s:'Command centre',run:function(){go('overview');}},
       {g:'Go to',t:'Today',s:'What you can spend, quick add, what is due',run:function(){go('today');}},
       {g:'Go to',t:'Weeks',s:'Each week\u2019s spending and where it went',run:function(){go('weeks');}},
       {g:'Go to',t:'Insights',s:'Who owes you, what a month costs, sheet tidy-up',run:function(){go('insights');}},
-      {g:'Go to',t:'Overview',s:'Command centre',run:function(){go('overview');}},
       {g:'Go to',t:'Flows',s:'Account → category → item',run:function(){go('flows');}},
       {g:'Go to',t:'Explorer',s:'Every transaction and item',run:function(){go('explorer');}},
       {g:'Go to',t:'Forecast',s:'This month\u2019s budget and where Pay myself is heading',run:function(){go('forecast');}},

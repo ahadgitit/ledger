@@ -42,7 +42,7 @@ class LaunchTest {
     @Test fun firstOpenThenConnect() {
         ActivityScenario.launch(MainActivity::class.java).use {
             rule.onNodeWithText("Connect Google Sheets").performClick(); until("book") { app.store.book.value != null }; rule.waitForIdle()
-            rule.onNodeWithText("Left to spend today").assertExists()
+            rule.onNodeWithText("In ABL").assertExists()
             listOf("Spending", "Entries", "Plan", "Insights").forEach { t -> rule.onAllNodesWithText(t).onLast().performClick(); rule.waitForIdle() }
             rule.onNodeWithContentDescription("Settings").performClick(); rule.onNodeWithText("Google Sheet").assertExists(); rule.onNodeWithContentDescription("Back").performClick()
             rule.onNodeWithContentDescription("Add an expense").performClick(); rule.waitForIdle(); rule.onNodeWithTag("line").performTextInput("lunch 350 daal"); rule.waitForIdle()

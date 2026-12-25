@@ -14,6 +14,8 @@ class Book(sheet: Rows, income: Rows, val jobs: List<Job>, val plan: PlanSetting
     /** The latest month that has a heading, entries or not. */
     val month: String get() = block?.name ?: ""
     val balance: Balance? get() = cycles.lastOrNull()?.bal
+    /** Pay myself of the latest month. */
+    val saved: Double? get() = cycles.lastOrNull()?.takeIf { it.bal != null }?.let { model?.saved ?: Logic.aggregate(it).saved }
     private val forecast: Any = Forecast.model(all, cycles, today, plan)
     val model: Forecast.Model? = forecast as? Forecast.Model
     val noModel: Forecast.NoModel? = forecast as? Forecast.NoModel

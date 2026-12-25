@@ -58,7 +58,7 @@ class ScreenTest {
     /** The whole length of a page, not only what fits a phone. */
     private fun long(name: String, tab: Int, plan: PlanSettings = PlanSettings(), f: Nav.() -> Unit = {}) { app(tab, plan, f); shot(name) }
 
-    @Test @Config(qualifiers = "w393dp-h1900dp-420dpi") fun today() { long("today", 0); rule.onNodeWithText("Left to spend today").assertExists(); rule.onNodeWithText("Accounts").assertExists() }
+    @Test @Config(qualifiers = "w393dp-h1900dp-420dpi") fun today() { long("today", 0); rule.onNodeWithText("Left to spend today").assertDoesNotExist(); listOf("Remaining", "Savings", "In ABL", "Sadapay", "Cash").forEach { rule.onNodeWithText(it).assertExists() } }
     @Test @Config(qualifiers = "w393dp-h2600dp-420dpi") fun weeks() = long("weeks", 1)
     @Test @Config(qualifiers = "w393dp-h3200dp-420dpi") fun months() = long("months", 1) { spending = 1 }
     @Test @Config(qualifiers = "w393dp-h852dp-420dpi") fun entries() { long("entries", 2); rule.onAllNodesWithText("lunch", substring = true, ignoreCase = true).onFirst().assertExists() }
