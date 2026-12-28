@@ -56,7 +56,8 @@ private typealias SetPlan = ((PlanSettings) -> PlanSettings) -> Unit
 @Composable private fun FoodDays(m: Forecast.Model) {
     val from = max(m.cur.start, m.today - 29); val d = (from..m.today).toList(); val v = d.map { m.foodByDay[it] ?: 0.0 }
     Panel("Food a day", sub = "This month so far, ${fmt(v.sum() / max(1, d.size))} a day") {
-        Bars(v, d.mapIndexed { i, x -> if (d.size <= 9 || i % 5 == 0) "${ymd(x).d}" else "" }, "Food spent each day this month", color = { if (d[it] == m.today) C.accent else C.cat("food") })
+        if (d.size > 9) DayGrid(d, v, m.today, C.cat("food"), "Food spent each day this month")
+        else Bars(v, d.map { "${ymd(it).d}" }, "Food spent each day this month", color = { if (d[it] == m.today) C.accent else C.cat("food") })
         Gap(6.dp); Line("Spent on food today", fmt(m.foodToday))
     }
 }

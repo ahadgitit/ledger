@@ -200,9 +200,13 @@ object Brain {
         }
         return out.values.sortedByDescending { it.n }
     }
-    class DriverPeriod(val start: Int, val end: Int) { val label = MON[ymd(start).m]; var fares = 0.0; var loans = 0.0; var back = 0.0; var run = 0.0 }
+    class DriverPeriod(val start: Int, val end: Int) { val label = MON[ymd(start).m]; var fares = 0.0; var loans = 0.0; var back = 0.0; var run = 0.0; val rows = ArrayList<Tx>() }
     class Driver(val per: List<DriverPeriod>, val fee: Double) {
         val fares = per.sumOf { it.fares }; val loans = per.sumOf { it.loans }; val back = per.sumOf { it.back }; val paid = fares + loans - back; val fees = per.size * fee; val over = per.lastOrNull()?.run ?: 0.0
+    }
+    /** The first 15th from which every day is on record, so a month begun halfway is not charged a full fee. */
+    fun firstPeriod(cyc: List<Cycle>, all: List<Tx>, today: Int): Int {
+        val y = ymd(all.mapNotNull { it.day }.filter { it >= cyc[0].start }.minOrNull() ?: today); return dayNum(y.y, y.m + if (y.d > 15) 1 else 0, 15)
     }
     fun driver(all: List<Tx>, key: String, fee: Double, from: Int, today: Int): Driver {
         val re = Regex("\\b$key\\b", RegexOption.IGNORE_CASE); val per = ArrayList<DriverPeriod>(); val y = ymd(from); var m = y.m
@@ -213,12 +217,18 @@ object Brain {
             if (t.cat == "transport" && t.amt > 0 && (Regex("\\btransport\\b", RegexOption.IGNORE_CASE).containsMatchIn(t.name) || re.containsMatchIn(s))) p.fares += t.amt
             else if (t.cat == "loaned" && re.containsMatchIn(s)) p.loans += t.amt
             else if ((t.cat == "influx" || t.cat == "transfer") && t.amt < 0 && re.containsMatchIn(s)) p.back -= t.amt
+            else continue
+            p.rows += t
         }
         var run = 0.0; per.forEach { run += it.fares + it.loans - it.back - fee; it.run = run }
         return Driver(per, fee)
     }
 
     // ------------------------------------------------------------ month by month, habits, one-offs
+    /** Groceries money given to Mama each month in 2026 before the Tracking tab was kept, which has no rows for it. */
+    const val GROCERIES_BEFORE = 35000.0
+    /** The months with pay on record before the entries begin. */
+    fun earlier(cyc: List<Cycle>, income: Map<String, IncomeRow>): List<String> = income.keys.filter { it >= "2026-01" && it < ym(cyc[0].start) }.sorted()
     private val GROCERIES = Regex("\\bgrocer", RegexOption.IGNORE_CASE)
     /** Groceries are the Family/Home entries named so; the rest of that category is the home itself. */
     fun isGroceries(t: Tx) = t.cat == "family/home" && GROCERIES.containsMatchIn(t.name)

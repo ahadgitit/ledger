@@ -51,8 +51,9 @@ import kotlin.math.min
     val from = max(0, l.size - 12); val shown = l.subList(from, l.size)
     Panel("Week by week", sub = "Tap a week to open it.") {
         val full = shown.filter { !it.open && !it.part }; val med = median(full.map { it.total })
-        Bars(shown.map { it.total }, shown.mapIndexed { j, x -> if (j % 3 == (shown.size - 1) % 3) dm(x.start) else "" }, "Spending in the last ${shown.size} weeks", sel = (i - from).takeIf { it >= 0 }, line = med, color = { C.accent }) { back = l.size - 1 - (from + it) }
-        Small("The dashed line is the middle week, ${fmt(med)}.", Modifier.padding(top = 6.dp))
+        val big = shown.maxOf { it.total }; val cap = if (full.size > 5 && med > 0 && big > med * 3) med * 3 else null
+        RowBars(shown.map { listOf(it.total) }, listOf(C.accent2), shown.map { dm(it.start) }, "Spending in the last ${shown.size} weeks", line = med, cap = cap, sel = (i - from).takeIf { it >= 0 }) { back = l.size - 1 - (from + it) }
+        Small("The dashed line is the middle week, ${fmt(med)}." + if (cap != null) " A pointed end is a week too big to draw to scale." else "", Modifier.padding(top = 6.dp))
     }
     val since = remember(l) { Brain.sincePayday(b.cycles, l) }
     if (since.size > 1) Panel("After payday", sub = "What a day costs, by how long ago payday was") {

@@ -280,7 +280,7 @@ var Forecast=(function(){
         '<dl class="ledger fp-sum" id="fp-sum"></dl>'+
       '</div></section>'+
       ui.pnl('fp-daily','Food per day','what you spent each day','<div class="fd-stats" id="fd-stats"></div><div class="fd-chart" id="fd-chart"></div>'+
-        '<div class="legend sm"><span><i class="sw c1"></i>Food spent</span><span><i class="sw fd-usesw"></i>Your usual</span><span><i class="sw fd-ghostsw"></i>Compared cycle, same day</span></div>',
+        '<div class="legend sm fd-leg"><span><i class="sw c1"></i>Food spent</span><span><i class="sw fd-usesw"></i>Your usual</span><span><i class="sw fd-ghostsw"></i>Compared cycle, same day</span></div>',
         {cls:'',tools:onlyBtn()+fcmpPick()+'<div class="seg sm" role="group" aria-label="Days shown"><button type="button" data-frange="cycle" aria-pressed="'+(load().frange!=='60')+'">This cycle</button><button type="button" data-frange="60" aria-pressed="'+(load().frange==='60')+'">Last 60 days</button></div>'})+
       '</div>'+
       // two columns that stack on their own, so a short card leaves no gap beside a tall one
@@ -506,6 +506,8 @@ var Forecast=(function(){
       '<option value="none"'+(k==='none'?' selected':'')+'>Nothing</option>'+
       cs.map(function(x,j){return '<option value="'+x.key+'"'+(x.key===k?' selected':'')+'>'+esc(x.name)+(j===0?' (last cycle)':'')+'</option>';}).join('')+'</select></label>';
   }
+  /* Where charts of many bars turn into rows; styles.css has the same width. */
+  function phone(){return window.matchMedia('(max-width:640px)').matches;}
   function drawDaily(){
     var box=$('#fd-chart');if(!box) return;
     var F=R.food,cyc=load().frange!=='60',now=F.now;
@@ -514,6 +516,11 @@ var Forecast=(function(){
     var usual=R.usual.food,mx=usual,G=cyc?fcmpCycle():null,ghost=function(i){if(!G) return null;var gd=G.start+i;return gd<=G.end?(F.byDay[gd]||0):null;};
     for(var d=a;d<=Math.min(b,now);d++) mx=Math.max(mx,F.byDay[d]||0);
     if(G) for(var gi=0;gi<n;gi++) mx=Math.max(mx,ghost(gi)||0);
+    var tipOf=function(i){
+      var day=a+i,v=F.byDay[day]||0,gv=ghost(i);
+      return fmtDay(day)+(day===now?' (today)':'')+'\n'+(day>now?'Still to come':v?'Food '+fmt(v)+'\n'+(F.items[day]||[]).slice(0,4).join('\n'):F.logged[day]?'No food logged':'Nothing logged this day')+
+        (gv!=null?'\n'+G.name+', day '+(i+1)+' ('+fmtDay(G.start+i)+'): '+(gv?fmt(gv):'no food logged'):'');
+    };
     // round gridlines: a nice step, four or so of them
     var stp=Viz.niceMax(mx*1.1/4),nt=Math.ceil(mx*1.1/stp),top=stp*nt,Y=function(v){return pt+ih*(1-v/top);},bw=iw/n,gap=Math.min(2,bw*0.25);
     var g='';
@@ -524,8 +531,7 @@ var Forecast=(function(){
       // days with nothing logged at all are gaps in the record, not days without food
       if(past&&(F.logged[day]||v2)){days++;spent+=v2;}
       var gv=ghost(i);
-      var tip=fmtDay(day)+(day===now?' (today)':'')+'\n'+(!past?'Still to come':v2?'Food '+fmt(v2)+'\n'+(F.items[day]||[]).slice(0,4).join('\n'):F.logged[day]?'No food logged':'Nothing logged this day')+
-        (gv!=null?'\n'+G.name+', day '+(i+1)+' ('+fmtDay(G.start+i)+'): '+(gv?fmt(gv):'no food logged'):'');
+      var tip=tipOf(i);
       if(gv) ghosts+='<rect class="fd-ghost" x="'+(x+gap/2).toFixed(1)+'" y="'+Y(gv).toFixed(1)+'" width="'+Math.max(1,bw-gap).toFixed(1)+'" height="'+(pt+ih-Y(gv)).toFixed(1)+'" rx="'+Math.min(3,bw/4).toFixed(1)+'"/>';
       if(past&&v2>0) bars+='<rect class="fd-bar'+(day===now?' now':'')+'" x="'+(x+gap/2).toFixed(1)+'" y="'+Y(v2).toFixed(1)+'" width="'+Math.max(1,bw-gap).toFixed(1)+'" height="'+(pt+ih-Y(v2)).toFixed(1)+'" rx="'+Math.min(3,bw/4).toFixed(1)+'"/>';
       else if(!past) bars+='<rect class="fd-future" x="'+(x+gap/2).toFixed(1)+'" y="'+(pt+ih-2)+'" width="'+Math.max(1,bw-gap).toFixed(1)+'" height="2"/>';
@@ -533,8 +539,19 @@ var Forecast=(function(){
       if(day===now||(i%every===0&&Math.abs(day-now)>=every)) lab+='<text class="ol-ax'+(day===now?' ol-cur':'')+'" x="'+(x+bw/2).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(day===now?'Today':fmtDay(day))+'</text>';
     }
     var lines='<line class="fd-use" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(usual).toFixed(1)+'" y2="'+Y(usual).toFixed(1)+'"/>';
+    if(phone()){
+      // a month of thin bars is hard to read and to tap on a phone: a small calendar instead, stronger where more was spent
+      var cells=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(w){return '<span class="fd-wd">'+w+'</span>';}).join(''),lead=(new Date(a*DAY).getUTCDay()+6)%7,most=1;
+      for(var q=0;q<n;q++) most=Math.max(most,F.byDay[a+q]||0);
+      for(q=0;q<lead;q++) cells+='<span></span>';
+      for(q=0;q<n;q++){
+        var dq=a+q,vq=dq<=now?F.byDay[dq]||0:0,dn=new Date(dq*DAY).getUTCDate();
+        cells+='<span class="fd-c'+(dq===now?' now':dq>now?' next':'')+'" tabindex="0" data-tip="'+esc(tipOf(q))+'" style="--a:'+(vq>0?(0.16+0.6*vq/most).toFixed(2):0)+'"><small>'+esc(q===0||dn===1?fmtDay(dq):dn)+'</small><b>'+(vq>0?esc(K(vq)):'')+'</b></span>';
+      }
+      box.innerHTML='<div class="fd-cal" role="group" aria-label="Food spent each day">'+cells+'</div>';
+    }else
     box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Food spent each day">'+g+bars+ghosts+lines+lab+'</svg>';
-    var st=(cyc?'This cycle: ':'Last 60 days: ')+fmt(spent)+' on food, '+fmt(spent/Math.max(1,days))+' a day over the '+days+(days===1?' day':' days')+' you logged';
+    var st=(cyc?'This cycle: ':'Last 60 days: ')+fmt(spent)+' on food, '+fmt(spent/Math.max(1,days))+' a day over the '+days+(days===1?' day':' days')+' you logged'+(phone()?' · usually '+fmt(usual):'');
     // the comparison cycle up to the same day of its cycle
     if(G){var upto=Math.min(n,now-a+1),gs=0;for(var gk=0;gk<upto;gk++) gs+=ghost(gk)||0;
       st+=' · '+G.name+' by day '+upto+': '+fmt(gs)+(gs>0?' ('+(spent>=gs?'+':'\u2212')+fmt(Math.abs(spent-gs))+' now)':'');}
@@ -610,11 +627,30 @@ var Forecast=(function(){
     return ui0.pnl('cf','Money in, out and saved','each pay cycle since '+esc(ymName(CF[0].key,true)),
       '<div class="cf-kpis" id="cf-kpis"></div>'+
       '<div class="cf-chart" id="cf-chart"></div>'+
-      '<div class="legend sm"><span><i class="sw cf-sav"></i>Saved to Pay myself</span><span><i class="sw cf-sp"></i>Spent</span><span><i class="sw cf-lo"></i>Left over</span><span><i class="sw cf-ex"></i>From earlier money</span><span><i class="sw cf-rc"></i>Pay received</span><span><i class="sw cf-pmsw"></i>Pay myself balance</span><span><i class="sw cf-nt"></i>Not tracked</span></div>'+
+      '<div class="legend sm"><span><i class="sw cf-sav"></i>Saved to Pay myself</span><span><i class="sw cf-sp"></i>Spent</span><span><i class="sw cf-lo"></i>Left over</span><span><i class="sw cf-ex"></i>From earlier money</span><span class="wide"><i class="sw cf-rc"></i>Pay received</span><span class="wide"><i class="sw cf-pmsw"></i>Pay myself balance</span><span class="wide"><i class="sw cf-nt"></i>Not tracked</span></div>'+
       '<div class="cf-detail" id="cf-detail"></div>',{cls:'cf-pnl'});
   }
   var ui0=null;
   function cfSel(){var s=load().cfSel;return CF.some(function(r){return r.key===s;})?s:CF[CF.length-1].key;}
+  /* The same months on a phone: a line each, newest first, with the three figures over one bar. */
+  function cfRows(sel){
+    var mx=1,all=load().cfAll===true,L0=CF.slice().reverse(),est=false,w=function(v){return (v/mx*100).toFixed(2)+'%';};
+    CF.forEach(function(r){mx=Math.max(mx,r.received||0,(r.spent||0)+Math.max(0,r.saved||0));});
+    var html=(all?L0:L0.slice(0,6)).map(function(r){
+      var bar='',seg=function(c,v){if(v>0) bar+='<i class="'+c+'" style="width:'+w(v)+'"></i>';},known=r.kind!=='untracked',sv=Math.max(0,r.saved||0),sp=r.spent||0;
+      if(known){
+        var within=Math.max(0,Math.min(sp,(r.received!=null?r.received:sv+sp)-sv));
+        seg('cf-sav',sv);seg('cf-sp'+(r.kind==='partial'?' est':''),within);seg('cf-ex',sp-within);seg('cf-lo',r.left||0);
+        if(r.kind==='partial') est=true;
+      }else seg('cf-nt',r.received||0);
+      return '<button type="button" class="cf-row'+(r.key===sel?' on':'')+'" data-cf="'+r.key+'" aria-pressed="'+(r.key===sel)+'"><span class="cf-rm">'+esc(ymName(r.key))+(r.kind==='open'?' <small>so far</small>':'')+'</span>'+
+        '<span>'+(r.received!=null?esc(K(r.received)):'\u2013')+'</span>'+(known?'<span>'+(r.kind==='partial'?'~':'')+esc(K(sp))+'</span><span>'+((r.saved||0)<0?'\u2212':'')+esc(K(Math.abs(r.saved||0)))+'</span>':'<span class="cf-rn">not tracked</span>')+
+        '<span class="cf-bar">'+bar+'</span></button>';
+    }).join('');
+    return '<div class="cf-rows"><div class="cf-rh" aria-hidden="true"><span></span><span>In</span><span>Out</span><span>Saved</span></div>'+html+'</div>'+
+      (CF.length>6?'<button type="button" class="lnk cf-more" data-cf-all>'+(all?'Show the last 6 months':'Show all '+CF.length+' months')+'</button>':'')+
+      (est?'<p class="mini">~ is an estimate: the pay less what was saved.</p>':'');
+  }
   function drawCf(){
     var box=$('#cf-chart');if(!box||!CF||!CF.length) return;
     var sel=cfSel(),n=CF.length;
@@ -628,6 +664,7 @@ var Forecast=(function(){
       tile('Spent',esc(fmt(spent)),'in the months you tracked')+
       tile('Saved',pm!=null?esc(fmt(pm)):'\u2013',pm!=null?'Pay myself now, as of '+esc(ymName(pmAt,true)):'no Pay myself row yet')+
       tile('Kept',pm!=null&&rec?Math.round(pm/rec*100)+'<small>%</small>':'\u2013','of everything you were paid');
+    if(phone()){box.innerHTML=cfRows(sel);drawCfDetail(sel);return;}
     var W=Math.max(300,box.clientWidth),H=W<520?240:300,pl=46,pr=8,pt=26,pb=40,iw=W-pl-pr,ih=H-pt-pb;
     var mx=1;CF.forEach(function(r){mx=Math.max(mx,r.received||0,(r.spent||0)+Math.max(0,r.saved||0),r.pm||0);});
     var stp=Viz.niceMax(mx*1.08/4),nt=Math.ceil(mx*1.08/stp),top=stp*nt,Y=function(v){return pt+ih*(1-v/top);},hY=function(v){return ih*v/top;};
@@ -707,6 +744,7 @@ var Forecast=(function(){
   document.addEventListener('click',function(e){
     if(!e.target.closest) return;
     var c=e.target.closest('[data-cf]'),sv=e.target.closest('[data-cf-save]');
+    if(e.target.closest('[data-cf-all]')){load().cfAll=load().cfAll!==true;save();drawCf();return;}
     if(sv) saveIncome(sv); else if(c){load().cfSel=c.dataset.cf;save();drawCf();}
   });
   document.addEventListener('keydown',function(e){

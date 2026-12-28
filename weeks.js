@@ -127,13 +127,13 @@ var Weeks=(function(){
     var pay={};M.cyc.forEach(function(c){pay[Brain.weekStart(c.start,st.dow)]=c;});
     return ui.pnl('wk-hist','Week after week',P.cat!=null?esc(ui.cat(P.cat)):'tap a week',
       '<div class="wh-s"><div class="wh-plot" style="min-width:'+(L0.length*26)+'px">'+
-      '<u class="wh-mid" style="bottom:calc(32px + (100% - 66px)*'+(mid/lim).toFixed(4)+')"></u>'+
+      '<u class="wh-mid" style="--m:'+(mid/lim).toFixed(4)+'"></u>'+
       L0.map(function(w,j){
         var v=val(w),cut=v>lim,c=P.cat!=null?(function(o){o[P.cat]=w.cat[P.cat]||0;return o;})({}):w.cat,d=Brain.ymd(w.start),pr=j&&Brain.ymd(L0[j-1].start).m===d.m;
         return '<button type="button" class="wh-c'+(w.start===P.week?' on':'')+(w.open?' open':'')+'" data-wk-go="'+w.start+'" aria-label="'+esc(span(w)+', '+fmt(v))+'" aria-pressed="'+(w.start===P.week)+'" data-tip="'+esc(span(w)+(w.open?', so far':'')+(w.part?', from '+dm(M.cyc[0].start):'')+'\n'+fmt(v)+(P.cat==null?'\n'+topLines(w.cat,5):'')+(pay[w.start]?'\n'+pay[w.start].name+' pay came '+dm(pay[w.start].start):''))+'">'+
-          '<span class="wh-col"><span class="stk-v">'+esc(K(v))+'</span><span class="stk-b'+(cut?' cut':'')+(v/lim<0.12?' thin':'')+'" style="height:'+Math.min(100,v/lim*100).toFixed(1)+'%">'+stackHTML(c)+'</span></span><span class="wh-x">'+(pay[w.start]?'<i class="wk-pay"></i>':'')+d.d+(pr?'':'<small>'+MON[d.m]+'</small>')+'</span></button>';
+          '<span class="wh-col"><span class="stk-v">'+esc(K(v))+'</span><span class="stk-b'+(cut?' cut':'')+(v/lim<0.12?' thin':'')+'" style="--v:'+Math.min(100,v/lim*100).toFixed(1)+'%">'+stackHTML(c)+'</span></span><span class="wh-x">'+(pay[w.start]?'<i class="wk-pay"></i>':'')+d.d+'<small'+(pr?' class="rep"':'')+'> '+MON[d.m]+'</small>'+'</span></button>';
       }).join('')+'</div></div>'+(P.cat==null?legend():'')+
-      '<div class="legend sm"><span><i class="wk-dash"></i>Middle week, '+esc(fmt(r10(mid)))+'</span><span><i class="wk-pay"></i>Payday that week</span>'+(L0.some(function(w){return val(w)>lim;})?'<span>A pointed top is a week too tall to draw to scale</span>':'')+'</div>',
+      '<div class="legend sm"><span><i class="wk-dash"></i>Middle week, '+esc(fmt(r10(mid)))+'</span><span><i class="wk-pay"></i>Payday that week</span>'+(L0.some(function(w){return val(w)>lim;})?'<span>A pointed end is a week too big to draw to scale</span>':'')+'</div>',
       {tools:(P.cat!=null?'<button type="button" class="btn sm" data-wk-allcat>All categories</button>':'')+seg('n',[[8,'8'],[16,'16'],[99,'All']],st.n,'Weeks shown')});
   }
   // every category in every week shown: the numbers behind the columns

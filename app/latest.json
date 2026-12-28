@@ -1,8 +1,8 @@
 {
- "code": 6,
- "name": "1.5",
- "file": "Ledger-1.5.apk",
- "size": 2299819,
- "sha256": "88188151e89b39ba183125509d9331d76a94a547fc25429095e978576640b58d",
- "notes": "Insights shows groceries, renovation, home, food and InDrive month by month, and money in, out and saved. No more daily or weekly left-to-spend figures."
+ "code": 7,
+ "name": "1.6",
+ "file": "Ledger-1.6.apk",
+ "size": 2299823,
+ "sha256": "0a1c0539684abee2849abfbe2fa0051067479a7bb64e01f492ba4b6b8285b48d",
+ "notes": "Charts with many bars are now easy to read rows, the Touheed chart is here, and groceries go back to January."
 }

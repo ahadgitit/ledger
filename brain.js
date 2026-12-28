@@ -238,6 +238,9 @@ var Brain=(function(){
     return out.sort(function(a,b){return b.row-a.row;});
   }
 
-  return {weekStart:weekStart,weekly:weekly,usualWeek:usualWeek,sincePayday:sincePayday,itemName:itemName,
+  /* Groceries money given to Mama each month in 2026 before the Tracking tab was kept, which has no rows for it. */
+  var GROCERIES_BEFORE=35000;
+
+  return {GROCERIES_BEFORE:GROCERIES_BEFORE,weekStart:weekStart,weekly:weekly,usualWeek:usualWeek,sincePayday:sincePayday,itemName:itemName,
     people:people,driverAccount:driverAccount,prices:prices,oneOffs:oneOffs,refunds:refunds,normal:normal,lateDaily:lateDaily,everyday:everyday,tidy:tidy,median:median,sum:sum,ymd:ymd,num:num,isSpend:isSpend,low:low};
 })();

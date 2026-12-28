@@ -43,6 +43,7 @@ class GoldenTest {
         s("skips", Logic.skips(all, today).map { listOf(it.start, it.count) })
         s("freq", listOf(8, 14, 20).map { h -> Brain.frequents(all, today, h, 8).map { Brain.asLine(it).removeSuffix(" cash") } })
         s("people", Brain.people(all, emptyMap()).map { listOf(it.key, it.given, it.back, it.bal, it.last) })
+        s("driver1", Brain.firstPeriod(cyc, all, today).let { from -> Brain.driver(all, "touheed", 27000.0, from, today).let { d -> listOf(from) + d.per.map { listOf(it.fares, it.loans, it.back, it.run) } } }); s("earlier", Brain.earlier(cyc, Logic.parseIncome(rows("Income!A1:E200"))))
         s("driver", Brain.driver(all, "touheed", 27000.0, cyc[1].start, today).let { listOf(it.paid, it.fees, it.over, it.per.size) })
         s("home", cyc.map { c -> listOf(c.tx.filter { Brain.isGroceries(it) }, c.tx.filter { it.cat == "renovation" }, c.tx.filter { it.cat == "family/home" && !Brain.isGroceries(it) }, c.tx.filter { it.cat == "food" }, c.tx.filter { Logic.rideOf(it) != null }).map { l -> l.sumOf { it.amt } } })
         s("flow", Brain.flows(cyc, Logic.parseIncome(rows("Income!A1:E200"))).map { listOf(it.ym, when (it.known) { Brain.Track.OPEN -> "open"; Brain.Track.TRACKED -> "tracked"; Brain.Track.PARTIAL -> "partial"; Brain.Track.NONE -> "untracked" }, it.received, it.spent, it.saved, it.pm, it.carry, it.left) })

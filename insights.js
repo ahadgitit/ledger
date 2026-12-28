@@ -2,6 +2,7 @@
    The sums come from Brain (brain.js); the money in, out and saved chart is drawn by forecast.js. */
 var Insights=(function(){
   var L=window.Ledger,esc=L.esc,fmt=L.fmt,K=Viz.kfmt,MON=Logic.MON;
+  var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
   var KEY='ledger.insights.v1',M=null,ui=null,st=null;
   function $(s,r){return (r||document).querySelector(s);}
   function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
@@ -37,10 +38,10 @@ var Insights=(function(){
   // with key, each column is a button that picks its month
   function stack(items,cl,h,key,sel){
     var mx=Math.max.apply(null,items.map(function(i){return Brain.sum(i.parts,function(v){return Math.max(0,v);});}).concat([1]));
-    return '<div class="stk" style="height:'+(h||150)+'px">'+items.map(function(i){
+    return '<div class="stk'+(items.length>8?' many':'')+'" style="height:'+(h||150)+'px">'+items.map(function(i){
       var t=Brain.sum(i.parts,function(v){return Math.max(0,v);});
       var tag=key?'button':'div';
-      return '<'+tag+(key?' type="button" data-in-mo="'+esc(key)+'" data-m="'+esc(i.id)+'" aria-pressed="'+(i.id===sel)+'" aria-label="'+esc(i.tip.replace(/\n/g,', '))+'"':'')+' class="stk-c'+(i.open?' open':'')+(key&&i.id===sel?' on':'')+'" data-tip="'+esc(i.tip)+'"><span class="stk-v">'+(t>0?esc(K(t)):'\u2013')+'</span><div class="stk-b" style="height:'+(t/mx*100).toFixed(1)+'%">'+
+      return '<'+tag+(key?' type="button" data-in-mo="'+esc(key)+'" data-m="'+esc(i.id)+'" aria-pressed="'+(i.id===sel)+'" aria-label="'+esc(i.tip.replace(/\n/g,', '))+'"':'')+' class="stk-c'+(i.open?' open':'')+(key&&i.id===sel?' on':'')+'" data-tip="'+esc(i.tip)+'"><span class="stk-v">'+(t>0?esc(K(t)):'\u2013')+'</span><div class="stk-b" style="--v:'+(t/mx*100).toFixed(1)+'%">'+
         i.parts.map(function(v,j){return v>0?'<i class="'+cl[j]+'" style="flex:'+v+'"></i>':'';}).reverse().join('')+'</div><span class="stk-x">'+esc(i.label)+'</span></'+tag+'>';
     }).join('')+'</div>';
   }
@@ -75,7 +76,8 @@ var Insights=(function(){
 
   // ---------------------------------------------------------------- month by month
   /* What went to one thing, or a few, each month. parts: [{k, l, c: colour class, of: transaction -> yes or no}].
-     With several parts there are tabs: all of them stacked, or one at a time. A tap on a month lists its entries. */
+     With several parts there are tabs: all of them stacked, or one at a time. A tap on a month lists its entries.
+     A part with pre also covers the months before the entries began: that much in each of them. */
   var pick={};
   function monthly(id,title,meta,parts,note){
     var tab=parts.length>1&&parts.some(function(p){return p.k===st.tab[id];})?st.tab[id]:null,on=parts.filter(function(p){return !tab||p.k===tab;});
@@ -84,24 +86,35 @@ var Insights=(function(){
       return {id:String(c.start),name:c.name,label:c.label,open:i===M.cyc.length-1&&c.open,parts:v,total:Brain.sum(v),tx:tx};
     });
     if(!L.some(function(m){return M.cyc.length&&m.total>0;})&&!tab) return '';
+    if(on.some(function(p){return p.pre;})) L=earlier().map(function(k){
+      var v=on.map(function(p){return p.pre||0;}),n=MONTHS[+k.slice(5)-1];
+      return {id:k,name:n,label:n.slice(0,3),parts:v,total:Brain.sum(v),tx:[],pre:true};
+    }).concat(L);
     var sel=L.filter(function(m){return m.id===pick[id];})[0],m=sel||L[L.length-1],full=L.filter(function(x){return !x.open;}),mid=Brain.median(full.map(function(x){return x.total;})),had=L.filter(function(x){return x.total>0;}).length;
     L.forEach(function(x){x.tip=x.name+(x.open?' so far':'')+'\n'+(on.length>1?on.map(function(p,i){return p.l+' '+fmt(x.parts[i]);}).join('\n')+'\nTogether '+fmt(x.total):fmt(x.total)+(x.tx.length?', '+plural(x.tx.length,'time'):''));});
     var list=sel?sel.tx.slice().sort(function(a,b){return b.amt-a.amt;}):[];
     return ui.pnl(id,title,meta,'<div class="in-big">'+esc(fmt(m.total))+'<small>'+(m.open?'so far in ':'in ')+esc(m.name)+'</small></div>'+
       '<p class="in-mid">'+(full.length>1&&mid>0?'A usual month is about '+esc(fmt(r100(mid)))+'. ':'')+esc(fmt(Brain.sum(L,function(x){return x.total;})))+' in all since '+esc(L[0].name)+(had<L.length?', in '+had+' of '+plural(L.length,'month'):'')+'.</p>'+
       stack(L,on.map(function(p){return p.c;}),160,id,sel&&sel.id)+(on.length>1?legend(on.map(function(p){return [p.c,p.l];})):'')+
-      (sel?'<div class="ins-sec">'+esc(sel.name)+(list.length?', '+(list.length>10?'the 10 biggest of '+list.length:plural(list.length,'entry').replace('entrys','entries')):'')+'</div>'+(list.length?'<ul class="td-tx">'+list.slice(0,10).map(function(t){return '<li data-tx="'+t.row+'" tabindex="0"><span>'+esc(t.name)+' <small>'+esc([t.day!=null?dm(t.day):'',t.desc].filter(Boolean).join(' \u00b7 '))+'</small></span><b>'+esc(fmt(t.amt))+'</b></li>';}).join('')+'</ul>':'<div class="empty">Nothing that month.</div>'):'')+
+      (sel?'<div class="ins-sec">'+esc(sel.name)+(list.length?', '+(list.length>10?'the 10 biggest of '+list.length:plural(list.length,'entry').replace('entrys','entries')):'')+'</div>'+(list.length?'<ul class="td-tx">'+list.slice(0,10).map(function(t){return '<li data-tx="'+t.row+'" tabindex="0"><span>'+esc(t.name)+' <small>'+esc([t.day!=null?dm(t.day):'',t.desc].filter(Boolean).join(' \u00b7 '))+'</small></span><b>'+esc(fmt(t.amt))+'</b></li>';}).join('')+'</ul>':sel.pre?'<div class="empty">The usual amount given to Mama. There are no entries from that month.</div>':'<div class="empty">Nothing that month.</div>'):'')+
       (note?'<p class="mini">'+note+'</p>':''),
       {tools:parts.length>1?'<div class="seg sm" role="group" aria-label="Show">'+[{k:'',l:'All'}].concat(parts).map(function(p){return '<button type="button" data-in-tab="'+esc(id)+'" data-k="'+esc(p.k)+'" aria-pressed="'+((tab||'')===p.k)+'">'+esc(p.l)+'</button>';}).join('')+'</div>':''});
+  }
+  /* The months with pay on record before the Tracking tab begins. */
+  function earlier(){
+    var y=Brain.ymd(M.cyc[0].start),k0=y.y+'-'+('0'+(y.m+1)).slice(-2);
+    return Object.keys(window.Ledger.S.income||{}).filter(function(k){return k>='2026-01'&&k<k0;}).sort();
   }
   function spentOn(cat){return function(t){return t.cat===cat;};}
   function isGroceries(t){return t.cat==='family/home'&&/\bgrocer/i.test(t.name);}
   function homePanel(){
+    var pre=earlier().map(function(k){return MONTHS[+k.slice(5)-1];});
     return monthly('in-home','Groceries, renovation and home','each month',[
-      {k:'gro',l:'Groceries',c:'c4',of:function(t){return isGroceries(t);}},
+      {k:'gro',l:'Groceries',c:'c4',pre:Brain.GROCERIES_BEFORE,of:function(t){return isGroceries(t);}},
       {k:'ren',l:'Renovation',c:'c5',of:spentOn('renovation')},
       {k:'fam',l:'Family/Home',c:'c3',of:function(t){return t.cat==='family/home'&&!isGroceries(t);}}],
-      'Groceries are the Family/Home entries named groceries. Family/Home is everything else in that category.');
+      'Groceries are the Family/Home entries named groceries. Family/Home is everything else in that category.'+
+      (pre.length?' '+esc(pre[0]+(pre.length>1?' to '+pre[pre.length-1]:''))+(pre.length>1?' are':' is')+' from before your entries began, so each counts the usual '+esc(fmt(Brain.GROCERIES_BEFORE))+' given to Mama.':''));
   }
   function foodPanel(){return monthly('in-food','Food','each month, from the Food category',[{k:'food',l:'Food',c:'c1',of:spentOn('food')}]);}
   function ridePanel(){return monthly('in-ride','InDrive','each month, from the InDrive category',[{k:'ride',l:'InDrive',c:'c8',of:function(t){return !!Logic.rideOf(t);}}]);}
