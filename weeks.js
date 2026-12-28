@@ -12,7 +12,7 @@ var Weeks=(function(){
     if(st) return st;
     try{st=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
     if(!st||typeof st!=='object') st={};
-    st.dow=[0,1,5,6].indexOf(st.dow)>=0?st.dow:1;st.lens=st.lens==='day'?'day':'all';st.n=[8,16,99].indexOf(st.n)>=0?st.n:16;st.cap=st.cap&&typeof st.cap==='object'?st.cap:{};
+    st.dow=[0,1,5,6].indexOf(st.dow)>=0?st.dow:1;st.lens=st.lens==='day'?'day':'all';st.n=[8,16,99].indexOf(st.n)>=0?st.n:16;
     return st;
   }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
@@ -76,29 +76,12 @@ var Weeks=(function(){
     var stats=[['A day',fmt(r10(w.total/n)),n<7?'over '+plural(n,'day')+' so far':'over 7 days'],
       ['Usual'+by,U.n?fmt(r10(U.total)):'\u2013',U.n?'middle of '+U.n+' full weeks':'no earlier weeks'],
       w.open&&n<7&&U.n?['Heading for',fmt(r10(w.total+U.rest)),'if the rest is as usual']:['Entries',String(w.tx.length),plural(Object.keys(w.seen).length,'day')+' with something logged']];
-    var room='';
-    if(w.open&&window.Insights&&st.dow!=null){
-      var B=Insights._budget(M);
-      if(!B.msg&&B.free>0){
-        var left=Math.min(6-(n-1),B.R.pay-1-M.today),r=B.day-B.spentToday+B.day*left;
-        room='<div class="td-note'+(r>0?' ok':'')+'"><b>'+(r>0?esc(fmt(r10(r)))+' left for the rest of this week.':'This week\u2019s share is used up.')+'</b> The Today tab\u2019s budget is '+esc(fmt(r10(B.day)))+' a day until payday, with bills set aside.</div>';
-      }
-    }
     return ui.pnl('wk-hero',w.open?'This week':'Week of '+dm(w.start),esc(span(w))+(w.part?' \u00b7 records start '+esc(dm(M.cyc[0].start)):''),
       '<div class="td-big">'+esc(fmt(w.total))+'<small>'+(U.n?esc(diff(d))+esc(by):'spent')+'</small></div>'+
       (say.length?'<p class="td-lead">'+say.join(' ')+'</p>':'<p class="td-lead">Nothing logged'+(w.open?' yet':'')+'.</p>')+
-      '<div class="td-pays">'+stats.map(function(s){return '<div><span>'+esc(s[0])+'</span><b>'+esc(s[1])+'</b><em>'+esc(s[2])+'</em></div>';}).join('')+'</div>'+room+capLine(w)+
+      '<div class="td-pays">'+stats.map(function(s){return '<div><span>'+esc(s[0])+'</span><b>'+esc(s[1])+'</b><em>'+esc(s[2])+'</em></div>';}).join('')+'</div>'+
       '<div class="pnl-foot"><button type="button" class="btn sm" data-wk-copy>Copy summary</button></div>');
   }
-  function capLine(w){
-    var c=st.cap._all;
-    return '<div class="wk-cap"><label>Weekly limit <span class="fp-in"><span>Rs</span><input class="inline" data-wk-cap="_all" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="none" value="'+(c?c.toLocaleString('en-US'):'')+'"></span></label>'+(c?meter(w.total,c):'<span class="mini">Set one to see each week against it.</span>')+'</div>';
-  }
-  function meter(v,c){
-    var over=v>c;
-    return '<div class="wk-m'+(over?' over':'')+'"><div><i style="width:'+Math.min(100,v/c*100).toFixed(1)+'%"></i></div><span>'+(over?'\u25b2 '+esc(fmt(v-c))+' over '+esc(fmt(c)):esc(fmt(c-v))+' left of '+esc(fmt(c)))+'</span></div>';
-  }
-
   // columns for the 7 days; the dash is the usual for that weekday
   function days(i,U){
     var w=W[i],n=gone(w),by=[0,1,2,3,4,5,6].map(function(d){return w.tx.filter(function(t){return t.day-w.start===d;});});
@@ -118,14 +101,14 @@ var Weeks=(function(){
     var keys=Object.keys(cat).sort(function(a,b){return cat[b]-cat[a];}),mx=keys.length?Math.max(cat[keys[0]],1):1;
     var seg0=parts(cat).filter(function(p){return p.v>0;});
     var rows=keys.map(function(k){
-      var open=P.open[k]||P.cat===k,v=cat[k],u=U.cat(k),c=st.cap[k],l=tx.filter(function(t){return t.cat===k;}),it={};
+      var open=P.open[k]||P.cat===k,v=cat[k],u=U.cat(k),l=tx.filter(function(t){return t.cat===k;}),it={};
       l.forEach(function(t){var n=Brain.itemName(t),e=it[n]||(it[n]={n:n,v:0,tx:[]});e.v+=t.amt;e.tx.push(t);});
       var det=open?'<div class="wh-d">'+Object.keys(it).map(function(n){return it[n];}).sort(function(a,b){return b.v-a.v;}).map(function(e){
           return '<div class="wh-i"><div class="wh-in"><span>'+esc(e.n)+(e.tx.length>1?' <small>'+e.tx.length+'\u00d7</small>':'')+'</span><b>'+esc(fmt(e.v))+'</b></div><ul class="td-tx">'+e.tx.slice().sort(function(a,b){return a.day-b.day;}).map(function(t){return '<li data-tx="'+t.row+'" tabindex="0"><span>'+WD[Brain.ymd(t.day).w]+' '+Brain.ymd(t.day).d+' <small>'+esc([t.desc,t.mode].filter(Boolean).join(' \u00b7 '))+'</small></span><b>'+esc(fmt(t.amt))+'</b></li>';}).join('')+'</ul></div>';
-        }).join('')+'<div class="wk-cap"><label>Weekly limit for '+esc(ui.cat(k))+' <span class="fp-in"><span>Rs</span><input class="inline" data-wk-cap="'+esc(k)+'" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="none" value="'+(c?c.toLocaleString('en-US'):'')+'"></span></label></div></div>':'';
+        }).join('')+'</div>':'';
       return '<li class="wh'+(open?' open':'')+'"><button type="button" class="wh-b" data-wk-cat="'+esc(k)+'" aria-expanded="'+!!open+'"><span class="wh-n"><i class="sw '+ui.cls(ui.cat(k))+'"></i>'+esc(ui.cat(k))+'</span><span class="wh-p">'+pc(v,tot)+'</span><b>'+esc(fmt(v))+'</b>'+
         '<span class="wh-bar"><i class="'+ui.cls(ui.cat(k))+'" style="width:'+(Math.max(0,v)/mx*100).toFixed(1)+'%"></i></span>'+
-        (P.day==null&&U.n?'<span class="wh-u">'+(u<10&&v>=10?(n0<7?'usually nothing yet by this day':'nothing in most weeks'):esc(diff(v-u)))+'</span>':'')+'</button>'+(c&&P.day==null?meter(v,c):'')+det+'</li>';
+        (P.day==null&&U.n?'<span class="wh-u">'+(u<10&&v>=10?(n0<7?'usually nothing yet by this day':'nothing in most weeks'):esc(diff(v-u)))+'</span>':'')+'</button>'+det+'</li>';
     }).join('');
     // categories a usual week has that this one does not
     var miss=P.day==null&&U.n?Object.keys(W.reduce(function(a,x){Object.keys(x.cat).forEach(function(k){a[k]=1;});return a;},{})).filter(function(k){return !(cat[k]>0)&&U.cat(k)>=100;}):[];
@@ -137,16 +120,14 @@ var Weeks=(function(){
 
   // ---------------------------------------------------------------- over time
   function history(i){
-    var L0=W.slice(-st.n),mx=Math.max.apply(null,L0.map(function(w){return P.cat!=null?w.cat[P.cat]||0:w.total;}).concat([1])),cap=st.cap[P.cat==null?'_all':P.cat]||0;
+    var L0=W.slice(-st.n),mx=Math.max.apply(null,L0.map(function(w){return P.cat!=null?w.cat[P.cat]||0:w.total;}).concat([1]));
     var full=L0.filter(function(w){return !w.open&&!w.part;}),val=function(w){return Math.max(0,P.cat!=null?w.cat[P.cat]||0:w.total);},mid=Brain.median(full.map(val));
     // one week with a generator in it would flatten the rest: such columns are cut and say so
     var lim=full.length>5&&mid>0&&mx>mid*3?mid*3:mx;
-    if(cap&&cap<=lim*1.5) lim=Math.max(lim,cap*1.05);
     var pay={};M.cyc.forEach(function(c){pay[Brain.weekStart(c.start,st.dow)]=c;});
     return ui.pnl('wk-hist','Week after week',P.cat!=null?esc(ui.cat(P.cat)):'tap a week',
       '<div class="wh-s"><div class="wh-plot" style="min-width:'+(L0.length*26)+'px">'+
       '<u class="wh-mid" style="bottom:calc(32px + (100% - 66px)*'+(mid/lim).toFixed(4)+')"></u>'+
-      (cap&&cap<=lim?'<u class="wh-lim" style="bottom:calc(32px + (100% - 66px)*'+(cap/lim).toFixed(4)+')"><em>limit '+esc(K(cap))+'</em></u>':'')+
       L0.map(function(w,j){
         var v=val(w),cut=v>lim,c=P.cat!=null?(function(o){o[P.cat]=w.cat[P.cat]||0;return o;})({}):w.cat,d=Brain.ymd(w.start),pr=j&&Brain.ymd(L0[j-1].start).m===d.m;
         return '<button type="button" class="wh-c'+(w.start===P.week?' on':'')+(w.open?' open':'')+'" data-wk-go="'+w.start+'" aria-label="'+esc(span(w)+', '+fmt(v))+'" aria-pressed="'+(w.start===P.week)+'" data-tip="'+esc(span(w)+(w.open?', so far':'')+(w.part?', from '+dm(M.cyc[0].start):'')+'\n'+fmt(v)+(P.cat==null?'\n'+topLines(w.cat,5):'')+(pay[w.start]?'\n'+pay[w.start].name+' pay came '+dm(pay[w.start].start):''))+'">'+
@@ -223,23 +204,13 @@ var Weeks=(function(){
     window.scrollTo(0,y);
   }
 
-  // the card on the Today tab: this week at a glance
-  function card(m,u){
-    setup(m,u);var i=W.length-1,w=W[i],n=gone(w),U=Brain.usualWeek(W,i,8,n),mx=Math.max.apply(null,w.day.concat([1]));
-    var top=Object.keys(w.cat).filter(function(k){return w.cat[k]>0;}).sort(function(a,b){return w.cat[b]-w.cat[a];}).slice(0,3);
-    return ui.pnl('td-week','This week',esc(span(w)),'<a class="wkc" href="#/weeks" data-wk-open><span class="wkc-t"><b>'+esc(fmt(w.total))+'</b><small>'+(U.n?esc(diff(w.total-U.total)):'spent')+'</small></span><span class="wkc-b">'+w.day.map(function(v,d){return '<span><i style="height:'+(Math.max(0,v)/mx*100).toFixed(0)+'%"></i><small>'+WD[Brain.ymd(w.start+d).w].charAt(0)+'</small></span>';}).join('')+'</span></a>'+
-      (top.length?'<ul class="wkc-l">'+top.map(function(k){return '<li><i class="sw '+ui.cls(ui.cat(k))+'"></i>'+esc(ui.cat(k))+'<b>'+esc(fmt(w.cat[k]))+'</b><em>'+pc(w.cat[k],w.total)+'</em></li>';}).join('')+'</ul>':'')+
-      '<p class="mini"><a href="#/weeks" data-wk-open>See every week and where it went</a></p>');
-  }
-
   function summary(){
     var i=pickWeek(),w=W[i],n=gone(w),U=Brain.usualWeek(W,i,8,n),ks=Object.keys(w.cat).filter(function(k){return w.cat[k]>0;}).sort(function(a,b){return w.cat[b]-w.cat[a];});
     return 'Week '+span(w).replace('\u2013','-')+(w.open&&n<7?' (so far)':'')+': '+fmt(w.total)+(U.n?', '+diff(w.total-U.total):'')+'\n'+ks.map(function(k){return ui.cat(k)+': '+fmt(w.cat[k])+' ('+pc(w.cat[k],w.total)+')';}).join('\n');
   }
   function go(start){P.week=start;P.day=null;P.open={};redraw();}
   document.addEventListener('click',function(e){
-    var t=e.target.closest&&e.target.closest('button,a[data-wk-open]'),v;if(!t) return;
-    if(t.hasAttribute('data-wk-open')){P.week=null;P.day=null;P.cat=null;return;}
+    var t=e.target.closest&&e.target.closest('button'),v;if(!t) return;
     if(!t.closest('.wk')) return;
     if((v=t.getAttribute('data-wk-step'))){var i=pickWeek()+(+v);if(W[i]) go(W[i].start);return;}
     if((v=t.getAttribute('data-wk-go'))){go(+v);return;}
@@ -258,14 +229,6 @@ var Weeks=(function(){
     var t=e.target;
     if(t.id==='wk-pick'){t.blur();go(+t.value);return;}
     if(t.id==='wk-dow'){t.blur();var at=P.week;st.dow=+t.value;save();P.week=at==null?null:Math.min(M.today,at+3);P.week=P.week==null?null:Brain.weekStart(P.week,st.dow);P.day=null;redraw();return;}
-    if(t.matches&&t.matches('[data-wk-cap]')){
-      var k=t.getAttribute('data-wk-cap'),n=Logic.num(t.value);
-      if(n>0) st.cap[k]=Math.round(n); else delete st.cap[k];
-      save();setTimeout(redraw,0);
-    }
   });
-  document.addEventListener('keydown',function(e){
-    if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-wk-cap]')) e.target.blur();
-  });
-  return {show:show,card:card};
+  return {show:show};
 })();

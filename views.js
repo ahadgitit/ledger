@@ -30,7 +30,7 @@
   U.groups=[];
   try{var u=JSON.parse(localStorage.getItem(LSU)||'null');if(u){U.layers=Object.assign(U.layers,u.layers||{});if(u.ex){U.ex.type=u.ex.type||'tx';U.ex.scope=u.ex.scope||'period';}if(Array.isArray(u.groups)) U.groups=u.groups.filter(function(g){return g&&g.id&&Array.isArray(g.cats);});}}catch(e){}
   function saveU(){try{localStorage.setItem(LSU,JSON.stringify({layers:U.layers,ex:{type:U.ex.type,scope:U.ex.scope},groups:U.groups}));}catch(e){}}
-  function viewFromHash(){var m=/^#\/(today|weeks|overview|flows|explorer|forecast|insights)/.exec(location.hash);return m?m[1]:'overview';}
+  function viewFromHash(){var m=/^#\/(weeks|overview|flows|explorer|forecast|insights)/.exec(location.hash);return m?m[1]:'overview';}
   U.view=viewFromHash();
 
   // =====================================================================
@@ -155,7 +155,7 @@
       if(bc>0&&M.cur.open){
         var d=(A.spent-bc)/bc*100;
         var runs=M.isCycle&&window.Insights?Insights._budget(M):null,shortBy=runs&&!runs.msg&&runs.out!=null?runs.R.pay-1-runs.out:0;
-        if(shortBy>0) out.unshift({lv:'warning',t:'Money lasts until about '+fmtDay(runs.out),d:'That is '+shortBy+(shortBy===1?' day':' days')+' short of payday at your usual pace. About '+fmt(Math.max(0,Math.round(runs.day/10)*10))+' a day would make it.'});
+        if(shortBy>0) out.unshift({lv:'warning',t:'Money lasts until about '+fmtDay(runs.out),d:'That is '+shortBy+(shortBy===1?' day':' days')+' short of payday at your usual pace.'});
         if(Math.abs(d)>=5) out.push({lv:d>15?'warning':d<-10&&!(shortBy>0)?'good':'info',t:'Pace '+(d>0?'+':'−')+Math.abs(Math.round(d))+'% vs '+M.prev.label,d:'Day '+A.dayCount+': '+fmt(A.spent)+' spent against '+fmt(bc)+' by the same day of '+M.prev.label+'.'});
       }
       var best=null;
@@ -886,7 +886,6 @@
     var out=[];
     var acts=[
       {g:'Go to',t:'Overview',s:'Command centre',run:function(){go('overview');}},
-      {g:'Go to',t:'Today',s:'What you can spend, quick add, what is due',run:function(){go('today');}},
       {g:'Go to',t:'Weeks',s:'Each week\u2019s spending and where it went',run:function(){go('weeks');}},
       {g:'Go to',t:'Insights',s:'Who owes you, what a month costs, sheet tidy-up',run:function(){go('insights');}},
       {g:'Go to',t:'Flows',s:'Account → category → item',run:function(){go('flows');}},
@@ -945,10 +944,10 @@
     if(M.empty){v.className='view';v.innerHTML='<div class="gate"><div class="gate-card"><h1>No entries found</h1><p>Nothing in the Tracking tab matched the expected columns: Expense, Amount, Description, Date, Payment mode, Category, under a month heading.</p></div></div>';return;}
     v.className='view v-'+U.view;
     // these look across months or at the latest one, so there is no period to pick
-    document.body.classList.toggle('no-ctx',U.view==='today'||U.view==='weeks'||U.view==='insights');
+    document.body.classList.toggle('no-ctx',U.view==='weeks'||U.view==='insights');
     var y=window.scrollY;
     if(U.view==='weeks'&&window.Weeks) Weeks.show(v,M,UI);
-    else if((U.view==='today'||U.view==='insights')&&window.Insights) Insights.show(U.view,v,M,UI);
+    else if(U.view==='insights'&&window.Insights) Insights.show(v,M,UI);
     else if(U.view==='forecast'&&window.Forecast){v.innerHTML=Forecast.view(M,UI);Forecast.draw(UI);}
     else if(U.view==='flows'){v.innerHTML=flows();drawSankey();}
     else if(U.view==='explorer'){v.innerHTML=explorer();exTable();}

@@ -1,5 +1,5 @@
-/* Pure helpers for the Today and Insights workspaces: reading typed quick entries, entries you
-   repeat, days with nothing logged, money lent, home costs, price changes and rows worth tidying.
+/* Pure helpers for the Weeks and Insights workspaces: weeks against the usual one, money lent,
+   normal months, price changes and rows worth tidying.
    No drawing and no network here, so everything can be tested with plain rows. */
 var Brain=(function(){
   var DAY=Logic.DAY,MON=Logic.MON;
@@ -10,150 +10,7 @@ var Brain=(function(){
   function num(y,m,d){return Math.round(Date.UTC(y,m,d)/DAY);}
   function isSpend(t){return t.cat!=='savings'&&t.cat!=='influx'&&t.cat!=='transfer';}
 
-  // ------------------------------------------------------------ quick entries
-  var WDAY={sun:0,sunday:0,mon:1,monday:1,tue:2,tues:2,tuesday:2,wed:3,wednesday:3,thu:4,thur:4,thurs:4,thursday:4,fri:5,friday:5,sat:6,saturday:6};
-  var MODE={cash:'Cash',sadapay:'Sadapay',sada:'Sadapay',abl:'ABL',bank:'ABL'};
-  function mon3(s){var i=MON.map(low).indexOf(low(s).slice(0,3));return i>=0&&/^(jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec|january|february|march|april|august|september|october|november|december)$/.test(low(s))?i:-1;}
-  // the latest such date that is not in the future
-  function lastDate(d,m,today){
-    var t=ymd(today),n=num(t.y,m,d);
-    if(ymd(n).d!==d) return null;
-    return n>today?num(t.y-1,m,d):n;
-  }
-  /* A date at tokens[i]: today, yesterday, a weekday, 22/12 or 22 dec. Returns {day, n tokens used}. */
-  function dateAt(tok,i,today){
-    var a=low(tok[i]).replace(/[:.,]$/,''),b=low(tok[i+1]).replace(/[:.,]$/,''),m;
-    if(a==='today') return {day:today,n:1};
-    if(a==='yesterday'||a==='yday') return {day:today-1,n:1};
-    if(WDAY[a]!=null){var back=(ymd(today).w-WDAY[a]+7)%7;return {day:today-back,n:1};}
-    if((m=/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?$/.exec(a))&&+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31){
-      if(m[3]){var y=+m[3]<100?2000+ +m[3]:+m[3],n=num(y,+m[2]-1,+m[1]);return ymd(n).d===+m[1]&&n<=today?{day:n,n:1}:null;}
-      var x=lastDate(+m[1],+m[2]-1,today);return x==null?null:{day:x,n:1};
-    }
-    if((m=/^(\d{1,2})([a-z]{3,9})?$/.exec(a))){
-      var mo=m[2]?mon3(m[2]):mon3(b);
-      if(mo>=0&&+m[1]>=1&&+m[1]<=31){var z=lastDate(+m[1],mo,today);return z==null?null:{day:z,n:m[2]?1:2};}
-    }
-    return null;
-  }
-  function amount(s){
-    var m=/^([+-]?)(?:rs\.?)?(\d[\d,]*(?:\.\d+)?)(k?)$/i.exec(String(s||''));
-    if(!m) return null;
-    var n=parseFloat(m[2].replace(/,/g,''))*(m[3]?1000:1);
-    return isFinite(n)&&n>0?{v:Math.round(n),plus:m[1]==='+',k:!!m[3]}:null;
-  }
-  /* Split typed text into lines. New lines and ; always split; a comma splits only when what follows has
-     its own amount, so "lunch 500 roti, salad" stays one entry. */
-  function splitText(text){
-    var out=[];
-    String(text||'').split(/[\n;]+/).forEach(function(line){
-      var cur='';
-      line.split(/,\s+/).forEach(function(p,i){
-        if(i&&/[a-z]/i.test(p)&&p.split(/\s+/).some(amount)&&cur.split(/\s+/).some(amount)){out.push(cur);cur=p;}
-        else cur=i?cur+', '+p:p;
-      });
-      out.push(cur);
-    });
-    return out.map(function(s){return s.trim();}).filter(Boolean);
-  }
-  /* "lunch 670 chaat+shaami cash yesterday #food" -> an entry. The words before the amount name it, a payment
-     word sets the account, a date word the date, #word the category, and the rest describes it.
-     look: {by: name -> {cat, mode}, exact: 'name|desc' -> {cat, mode}, guess(name) -> category, cats: [values]} */
-  function parseLine(line,day,today,look){
-    var tok=line.split(/\s+/).filter(Boolean),e={line:line,day:day,cat:null,mode:null,desc:'',name:'',amt:0,err:null};
-    var typed=false,rest=[];
-    for(var i=0;i<tok.length;){
-      var d=dateAt(tok,i,today);
-      // "3 may ..." is a date, but a number that is really the amount never has a month after it
-      if(d&&!typed){e.day=d.day;typed=true;i+=d.n;continue;}
-      if(/^#./.test(tok[i])){
-        var w=low(tok[i].slice(1)),c=(look.cats||[]).filter(function(x){return low(x).replace(/[^a-z]/g,'').indexOf(w.replace(/[^a-z]/g,''))===0;})[0];
-        if(c) e.cat=c; else e.err='No category starts with "'+w+'"';
-        i++;continue;
-      }
-      rest.push(tok[i]);i++;
-    }
-    if(!rest.length) return typed&&!e.err?{dateOnly:true,day:e.day,line:line}:e.err?e:null;
-    // a lone dash ends the amount: "transfer 100 - 5k cashout"
-    var dash=-1;rest.forEach(function(x,j){if(dash<0&&/^[-\u2013]$/.test(x)&&rest.slice(0,j).some(amount)) dash=j;});
-    if(dash>=0) rest.splice(dash,1); else dash=rest.length;
-    // the amount: the biggest of the first run of numbers, so "office transport 2 10000" keeps its 2 in the name
-    var s=-1;for(i=0;i<rest.length;i++) if(amount(rest[i])){s=i;break;}
-    if(s<0){e.name=rest.join(' ');e.err='No amount';return e;}
-    var f=s;while(f+1<dash&&amount(rest[f+1])) f++;
-    var at=s;for(i=s;i<=f;i++) if(amount(rest[i]).v>amount(rest[at]).v) at=i;
-    var a=amount(rest[at]),name=rest.slice(0,at),after=rest.slice(at+1);
-    if(!name.length&&after.length){name=[after.shift()];if(/^(from|to|for)$/i.test(name[0])&&after.length) name.push(after.shift());}
-    var mi=-1;after.forEach(function(x,j){if(mi<0&&MODE[low(x)]) mi=j;});
-    if(mi>=0){e.mode=MODE[low(after[mi])];after.splice(mi,1);}
-    e.name=name.join(' ');e.desc=after.join(' ');e.amt=a.plus?-a.v:a.v;
-    if(!e.name){e.err='No name';return e;}
-    var k=low(e.name),h=(look.exact||{})[k+'|'+low(e.desc)]||(look.by||{})[k];
-    if(!e.cat) e.cat=a.plus?'influx':h&&h.cat&&h.cat!=='influx'?h.cat:(look.guess?look.guess(k+' '+low(e.desc)):null);
-    if(e.cat==='influx'&&e.amt>0) e.amt=-e.amt;
-    if(!e.mode) e.mode=h&&h.mode&&/^(Cash|Sadapay|ABL)$/.test(h.mode)?h.mode:'Sadapay';
-    if(!e.cat&&!e.err) e.err='Pick a category';
-    return e;
-  }
-  // every typed line, in order; a line that is only a date sets the date of the lines after it
-  function parseText(text,today,look){
-    var day=today,out=[];
-    splitText(text).forEach(function(l){
-      var e=parseLine(l,day,today,look);
-      if(!e) return;
-      if(e.dateOnly){day=e.day;return;}
-      out.push(e);
-    });
-    return out;
-  }
-  // what was used last for each name, and for each name with its description
-  function lookup(all){
-    var by={},ex={};
-    all.forEach(function(t){var k=low(t.name);if(!k) return;var v={cat:t.cat,mode:t.mode};by[k]=v;ex[k+'|'+low(t.desc)]=v;});
-    return {by:by,exact:ex};
-  }
-
-  /* Entries you repeat, most useful first: how often lately (halving every 3 weeks), leaning towards what
-     fits the time of day. Each has the amount you last paid for it. */
-  function frequents(all,today,hour,max){
-    var g={};
-    all.forEach(function(t){
-      if(t.day==null||t.day>today||today-t.day>60||!(t.amt>0)||t.cat==='savings'||t.cat==='influx'||t.cat==='untracked') return;
-      if(Logic.subKey(t)) return;
-      var k=low(t.name)+'|'+low(t.desc),e=g[k]||(g[k]={name:t.name.trim(),desc:t.desc.trim(),n:0,s:0,last:-1});
-      e.n++;e.s+=Math.pow(0.5,(today-t.day)/21);
-      if(t.day>=e.last){e.last=t.day;e.amt=t.amt;e.mode=t.mode;e.cat=t.cat;}
-    });
-    return Object.keys(g).map(function(k){return g[k];}).filter(function(e){return e.n>=2;}).map(function(e){
-      var s=low(e.name+' '+e.desc),f=1;
-      if(hour<12) f=/breakfast|home to office/.test(s)?3:/dinner|to home/.test(s)?0.4:1;
-      else if(hour<17) f=/lunch/.test(s)?2.5:/breakfast|home to office/.test(s)?0.4:1;
-      else f=/dinner|to home/.test(s)?2.5:/breakfast|home to office/.test(s)?0.3:1;
-      e.rank=e.s*f;return e;
-    }).sort(function(a,b){return b.rank-a.rank;}).slice(0,max||8);
-  }
-  // a frequent entry, or a bill, as a line you could have typed
-  function asLine(e,amt){
-    var n=amt==null?e.amt:amt,d=e.desc||'';
-    return e.name+' '+Math.round(n).toLocaleString('en-US')+(d?(amount(d.split(/\s+/)[0])?' - ':' ')+d:'');
-  }
-  // the last n days, each with what was logged
-  function lastDays(all,today,n){
-    var by={};all.forEach(function(t){if(t.day!=null){var e=by[t.day]||(by[t.day]={n:0,v:0});e.n++;if(isSpend(t)&&t.amt>0) e.v+=t.amt;}});
-    var out=[];for(var d=today-n+1;d<=today;d++) out.push({day:d,n:by[d]?by[d].n:0,v:by[d]?by[d].v:0,today:d===today});
-    return out;
-  }
-
   // ------------------------------------------------------------ payday
-  /* When the next pay could land, from the day of the month your past cycles started. */
-  function paydayRange(cyc){
-    var starts=cyc.slice(-8).map(function(c){return c.start;});
-    if(starts.length<3) return null;
-    var doms=starts.map(function(s){return ymd(s).d;}).sort(function(a,b){return a-b;});
-    var s=ymd(cyc[cyc.length-1].start),mk=function(d){return num(s.y,s.m+1,d);};
-    return {early:mk(doms[0]),mid:mk(Math.round(median(doms))),late:mk(doms[doms.length-1]),n:doms.length};
-  }
-
   /* What an ordinary day costs from this far into a cycle, over the last few full ones. The first days after
      payday run much higher than the rest, so an average over the whole cycle would overstate the days left.
      Bills, fees, groceries, loans and single buys of 10,000 or more are left out. */
@@ -215,31 +72,7 @@ var Brain=(function(){
       back:sum(per,function(p){return p.back;}),fees:per.length*fee,over:run};
   }
 
-  // ------------------------------------------------------------ home costs
-  var HOME_RE=/\b(mama|amma|ammi|mom|mother|milk|generator|petrol|geyser|batteries|furniture)\b/i;
-  function homeOf(t){
-    if(t.cat==='savings'||t.cat==='transfer'||t.cat==='loaned') return null;
-    var s=t.name+' '+t.desc;
-    if(/groceries/i.test(t.name)&&t.amt>0) return 'groceries';
-    if(!(t.cat==='family/home'||t.cat==='renovation'||HOME_RE.test(s))) return null;
-    return Math.abs(t.amt)>=10000?'big':'small';
-  }
-  function homeCosts(cyc){
-    return cyc.map(function(c){
-      var o={name:c.name,label:c.label,groceries:0,small:0,big:0,rows:[]};
-      c.tx.forEach(function(t){var k=homeOf(t);if(!k) return;o[k]+=t.amt;o.rows.push(t);});
-      o.total=o.groceries+o.small+o.big;return o;
-    });
-  }
-
   // ------------------------------------------------------------ habits
-  // clothes, gadgets, outings and toiletries bought in the first few days after payday
-  function splurge(cyc,days){
-    return cyc.map(function(c){
-      var l=c.tx.filter(function(t){return /^(shopping|fun|toiletries)$/.test(t.cat)&&t.amt>0&&t.day!=null;}),early=l.filter(function(t){return t.day-c.start<days;});
-      return {name:c.name,label:c.label,total:sum(l,function(t){return t.amt;}),early:sum(early,function(t){return t.amt;}),rows:early,open:c.open};
-    });
-  }
   /* What one of something costs you, cycle by cycle (the middle price), for the things you buy most, with
      what they come to in a year at the pace of the last three full cycles. */
   function prices(cyc,max){
@@ -405,6 +238,6 @@ var Brain=(function(){
     return out.sort(function(a,b){return b.row-a.row;});
   }
 
-  return {weekStart:weekStart,weekly:weekly,usualWeek:usualWeek,sincePayday:sincePayday,itemName:itemName,parseText:parseText,parseLine:parseLine,splitText:splitText,lookup:lookup,frequents:frequents,lastDays:lastDays,paydayRange:paydayRange,
-    people:people,driverAccount:driverAccount,homeCosts:homeCosts,splurge:splurge,prices:prices,oneOffs:oneOffs,refunds:refunds,normal:normal,lateDaily:lateDaily,everyday:everyday,asLine:asLine,tidy:tidy,median:median,sum:sum,ymd:ymd,num:num,isSpend:isSpend,low:low};
+  return {weekStart:weekStart,weekly:weekly,usualWeek:usualWeek,sincePayday:sincePayday,itemName:itemName,
+    people:people,driverAccount:driverAccount,prices:prices,oneOffs:oneOffs,refunds:refunds,normal:normal,lateDaily:lateDaily,everyday:everyday,tidy:tidy,median:median,sum:sum,ymd:ymd,num:num,isSpend:isSpend,low:low};
 })();

@@ -263,10 +263,8 @@ var Forecast=(function(){
     }
     var capBox=function(which,usual){
       var cap=I[which+'Cap'],food=which==='food';
-      // the food cap can also be set as a daily limit until payday
-      return '<div class="fp-cap'+(food?' fp-cap2':'')+'" data-cap="'+which+'"><div class="fld"><span class="lbl">'+(food?'Food':'Your shopping')+' cap until '+esc(until)+' <em>required</em></span>'+
+      return '<div class="fp-cap" data-cap="'+which+'"><div class="fld"><span class="lbl">'+(food?'Food':'Your shopping')+' cap until '+esc(until)+' <em>required</em></span>'+
         money(cap,'fp-total','Enter a cap')+'</div>'+
-        (food?'<div class="fld"><span class="lbl">Or per day</span>'+money(cap==null?null:Math.round(cap/d),'fp-perday','Per day')+'</div>':'')+
         '<button type="button" class="btn sm fp-use" data-use="'+usual+'">Use my usual, '+esc(fmt(usual))+'</button>'+
         '<p class="fp-capd" data-capd="'+which+'"></p></div>';
     };
@@ -277,19 +275,19 @@ var Forecast=(function(){
         '<div class="fp-top"><div class="m-q">Can your Pay myself of <b>'+esc(fmt(R.saved))+'</b> stay untouched until '+esc(until)+'?</div>'+
           '<div class="fp-mode"><span class="lbl">Predict</span><div class="seg" role="group" aria-label="What to predict"><button type="button" data-pmode="food" aria-pressed="'+foodMode+'">Food</button><button type="button" data-pmode="shop" aria-pressed="'+!foodMode+'">Shopping</button></div>'+onlyBtn()+'</div></div>'+
         '<div class="m-v"><span class="m-pill"><b id="fp-icon"></b><span id="fp-word"></span></span></div>'+
-        '<div class="m-k" id="fp-ans-k"></div><div class="m-big" id="fp-ans"></div><div class="m-day" id="fp-ans-d"></div>'+
+        '<div class="m-k" id="fp-ans-k"></div><div class="m-big" id="fp-ans"></div>'+
         '<p class="m-lead" id="fp-lead"></p>'+
         '<dl class="ledger fp-sum" id="fp-sum"></dl>'+
       '</div></section>'+
-      ui.pnl('fp-daily','Food per day','what you spent each day against your daily limit','<div class="fd-stats" id="fd-stats"></div><div class="fd-chart" id="fd-chart"></div>'+
-        '<div class="legend sm"><span><i class="sw c1"></i>Food spent</span><span><i class="sw fd-oversw"></i>Over the limit</span><span><i class="sw fd-limsw"></i>Daily limit</span><span><i class="sw fd-usesw"></i>Your usual</span><span><i class="sw fd-ghostsw"></i>Compared cycle, same day</span></div>',
+      ui.pnl('fp-daily','Food per day','what you spent each day','<div class="fd-stats" id="fd-stats"></div><div class="fd-chart" id="fd-chart"></div>'+
+        '<div class="legend sm"><span><i class="sw c1"></i>Food spent</span><span><i class="sw fd-usesw"></i>Your usual</span><span><i class="sw fd-ghostsw"></i>Compared cycle, same day</span></div>',
         {cls:'',tools:onlyBtn()+fcmpPick()+'<div class="seg sm" role="group" aria-label="Days shown"><button type="button" data-frange="cycle" aria-pressed="'+(load().frange!=='60')+'">This cycle</button><button type="button" data-frange="60" aria-pressed="'+(load().frange==='60')+'">Last 60 days</button></div>'})+
       '</div>'+
       // two columns that stack on their own, so a short card leaves no gap beside a tall one
       '<div class="fp-grid"><div class="fp-col">'+
       ui.pnl('fp-food','Food','what you spent each month',
         (foodMode?result('food'):capBox('food',usualFood))+foodChart()+
-        '<p class="fc-note">You usually spend about '+esc(fmt(R.usual.food))+' a day on food, about '+esc(fmt(usualFood))+' over these '+d+' days. Lighter bars are months with untracked catch-up rows, so they were really higher.</p>',{cls:''})+
+        '<p class="fc-note">You usually spend about '+esc(fmt(usualFood))+' on food in the time left until payday. Lighter bars are months with untracked catch-up rows, so they were really higher.</p>',{cls:''})+
       ui.pnl('fp-bills','Bills and subscriptions','tick the ones still to pay',bills+
         '<div class="fp-foot"><button type="button" class="btn sm" data-add="bill">+ Add bill</button><span class="fp-tot">Still to pay <b id="fp-bills-t"></b></span></div>',{cls:''})+
       ui.pnl('fp-ride','InDrive','predicted from your ride record',rideBig+'<div class="fp-hist">'+rhist+'</div>'+
@@ -309,7 +307,7 @@ var Forecast=(function(){
         '<p>Predict food: your shopping cap is taken off too, and what is left is for food. Predict shopping: your food cap is taken off, and what is left is for shopping.</p>'+
         '<p>An advance to Touheed or Mama is paid out of Pay myself: lower Pay myself in the sheet when you pay it. It does not touch this budget, and at the next payday you owe that much less, which the savings outlook counts as saved. If you also logged the advance as an entry, Remaining went down by it, so it is added back here.</p>'+
         '<p>What you enter here is kept in this browser.</p></details>'+
-      cfView(M)+labView()+outlookView()+planView()+
+      labView()+outlookView()+planView()+
     '</div>';
   }
 
@@ -370,8 +368,7 @@ var Forecast=(function(){
         storeEss(x);
       }else if(row.dataset.cap){
         var other;
-        if(t.closest('.fp-perday')){s.foodCap=v==null?null:v*R.days;other=$('.fp-total input',row);if(other) other.value=v==null?'':(v*R.days).toLocaleString('en-US');}
-        else{s[row.dataset.cap+'Cap']=v;other=$('.fp-perday input',row);if(other) other.value=v==null?'':Math.round(v/R.days).toLocaleString('en-US');}
+        s[row.dataset.cap+'Cap']=v;
       }
       else{
         var a=adv(row.dataset.adv);
@@ -391,14 +388,11 @@ var Forecast=(function(){
       if(t.matches('.fp-in input')){var v=amt(t.value);t.value=v==null?'':v.toLocaleString('en-US');}
     });
     root.addEventListener('click',function(e){
-      var c=e.target.closest('[data-cf]'),sv=e.target.closest('[data-cf-save]');
-      if(sv){saveIncome(sv);return;}
-      if(c){s.cfSel=c.dataset.cf;save();drawCf();return;}
       var t=e.target.closest('button');if(!t) return;
       if(t.dataset.pmode){if(s.mode!==t.dataset.pmode){s.mode=t.dataset.pmode;save();rerender();}}
       else if(t.dataset.use){
-        var box=t.closest('[data-cap]'),inp=$('.fp-total input',box),pd=$('.fp-perday input',box),u=+t.dataset.use;
-        inp.value=u.toLocaleString('en-US');if(pd) pd.value=Math.round(u/R.days).toLocaleString('en-US');
+        var box=t.closest('[data-cap]'),inp=$('.fp-total input',box),u=+t.dataset.use;
+        inp.value=u.toLocaleString('en-US');
         s[box.dataset.cap+'Cap']=u;save();update();
       }
       else if(t.dataset.frange){s.frange=t.dataset.frange;save();$$('[data-frange]',root).forEach(function(x){x.setAttribute('aria-pressed',String(x===t));});var fc=$('.fd-cmp',root);if(fc) fc.hidden=s.frange==='60';update();}
@@ -424,12 +418,9 @@ var Forecast=(function(){
       }
     });
     root.addEventListener('keydown',function(e){
-      if(e.key==='Escape'&&olFS){setOlFS(false);return;}
-      var f=e.target.closest('[data-cf-month]');
-      if(f&&e.key==='Enter'){e.preventDefault();saveIncome($('[data-cf-save]',f));}
+      if(e.key==='Escape'&&olFS) setOlFS(false);
     });
     update();
-    drawCf();
   }
   function focusLast(sel){var l=$$(sel.charAt(0)==='#'?sel:'#fp '+sel);if(l.length) l[l.length-1].focus({preventScroll:true});}
   function rerender(then){
@@ -441,20 +432,20 @@ var Forecast=(function(){
     if(food&&I.onlyFood) C=compute(R,I,true);
     $$('[data-onlyfood]').forEach(function(b){b.setAttribute('aria-pressed',String(!!C.only));b.hidden=!food;});
     var what=food?'food':'shopping',capWhat=food?'shopping':'food';
-    var lv,word,k,big,per,lead,usual=food?R.usual.food:R.usual.shop;
+    var lv,word,k,big,lead,usual=food?R.usual.food:R.usual.shop;
     if(C.left==null){
-      lv='none';word='Set your '+capWhat+' cap';k='';big=null;per='';
+      lv='none';word='Set your '+capWhat+' cap';k='';big=null;
       lead='Enter how much you will allow yourself for '+capWhat+' until '+fmtDay(R.lastDay)+', and this works out what is left for '+what+'.';
     }else{
-      var pd=food?C.dayLimit:C.left/d;
+      var pd=food?C.dayLimit:C.left/d,norm='You usually spend about '+fmt(r100(usual*d))+' on '+what+' in that time.';
       lv=C.left<=0?'critical':pd>=usual?'good':pd>=usual*0.6?'warning':'critical';
       word=C.left<=0?'Pay myself will be touched':lv==='good'?'Pay myself stays untouched':lv==='warning'?'Tight, but doable':'Too little left for '+what;
       k=C.left<=0?'Short by':'You can spend on '+what+' until '+fmtDay(R.lastDay);
-      big=Math.abs(C.left);per=C.left>0?fmt(pd)+' a day':'nothing left for '+what;
+      big=Math.abs(C.left);
       lead=C.left<=0
         ?'Your bills, essentials, InDrive and '+capWhat+' cap already come to '+fmt(-C.left)+' more than you have. That, and any '+what+', would come out of Pay myself, so lower Pay myself from '+fmt(C.kept)+' to '+fmt(C.rec)+' (recommended), or lower a cap or an estimate to make room.'
-        :lv==='good'?'Keep '+what+' under '+fmt(C.left)+' ('+fmt(pd)+' a day) and stick to your '+capWhat+' cap, and Pay myself stays untouched. You usually spend about '+fmt(usual)+' a day on '+what+'.'
-        :'That is '+fmt(pd)+' a day for '+what+', less than the '+fmt(usual)+' a day you usually spend. Stay under it, or lower your '+capWhat+' cap, to keep Pay myself untouched'+(C.rec!==C.kept?'. If you eat as usual, lower Pay myself to '+fmt(C.rec)+' (recommended).':'.');
+        :lv==='good'?'Keep '+what+' under '+fmt(C.left)+' and stick to your '+capWhat+' cap, and Pay myself stays untouched. '+norm
+        :'That is less than usual. '+norm+' Stay under it, or lower your '+capWhat+' cap, to keep Pay myself untouched'+(C.rec!==C.kept?'. If you eat as usual, lower Pay myself to '+fmt(C.rec)+' (recommended).':'.');
     }
     // only food: no essentials, InDrive or shopping cap in the sums, so none in the words either
     if(C.only&&lead) lead=lead.replace('Your bills, essentials, InDrive and shopping cap already come to','The bills still to pay already come to').replace(' and stick to your shopping cap,',',').replace(', or lower your shopping cap,',',').replace(' Lower a cap or an estimate to make room.','');
@@ -462,7 +453,7 @@ var Forecast=(function(){
     $('#fp-icon').textContent={good:'✓',warning:'!',critical:'✕',none:'?'}[lv];
     $('#fp-word').textContent=word;$('#fp-ans-k').textContent=k;
     var a=$('#fp-ans');a.textContent=big==null?'':fmt(big);a.classList.toggle('neg',C.left!=null&&C.left<=0);
-    $('#fp-ans-d').textContent=per;$('#fp-lead').textContent=lead;
+    $('#fp-lead').textContent=lead;
     var row=function(t,v,cls){return '<div'+(cls?' class="'+cls+'"':'')+'><dt>'+esc(t)+'</dt><dd>'+v+'</dd></div>';},neg=function(v){return '−'+esc(fmt(v));};
     $('#fp-sum').innerHTML=
       row('Remaining (column G)',esc(fmtS(R.remaining)))+
@@ -473,7 +464,7 @@ var Forecast=(function(){
       row('Monthly essentials',neg(C.ess))+
       row('InDrive (predicted, '+R.ride.days+' days)',neg(C.ride))+
       (food||C.cap==null?row('Your '+capWhat+' cap',C.cap==null?'<span class="fp-miss">not set</span>':neg(C.cap))
-        :row('Food: '+fmt(C.dayLimit)+' a day \u00d7 '+d+' days'+(C.foodToday?', less '+fmt(C.foodToday)+' already spent today':''),neg(C.need))))+
+        :row('Your food cap'+(C.foodToday?', less '+fmt(C.foodToday)+' already spent today':''),neg(C.need))))+
       row('Pay myself (as in the sheet)'+(C.adv?'; the '+fmt(C.adv)+' advance comes back next payday':''),esc(fmt(C.kept)))+
       (C.rec!==C.kept?row('Recommended Pay myself, to cover a '+fmt(C.short)+' shortfall'+(C.foodNeed>0?' (with your usual '+fmt(C.foodNeed)+' of food to payday)':''),esc(fmt(C.rec)),'tot fp-rec'):'');
     $('#fp-bills-t').textContent=fmt(C.bills);
@@ -482,12 +473,12 @@ var Forecast=(function(){
     var pv=$('#fp-pred');
     pv.textContent=C.left==null?'Set your '+capWhat+' cap first':fmtS(C.left);
     pv.classList.toggle('neg',C.left!=null&&C.left<=0);pv.classList.toggle('miss',C.left==null);
-    $('#fp-pred-d').textContent=C.left!=null&&C.left>0?fmt(food?C.dayLimit:C.left/d)+' a day'+(food?' for the '+d+' days left':''):'';
+    $('#fp-pred-d').textContent=C.left!=null&&C.left>0?'until '+fmtDay(R.lastDay):'';
     var cd=$('[data-capd]');
     if(cd) cd.textContent=C.cap==null?'':cd.dataset.capd==='food'
-      ?fmt(C.cap)+' for the '+d+' days left, today to '+fmtDay(R.lastDay)+(C.foodToday?', counting the '+fmt(C.foodToday)+' already spent on food today':'')+'.'
-      :fmt(C.cap/d)+' a day over '+d+' days';
-    drawDaily(C.dayLimit);
+      ?'From today to '+fmtDay(R.lastDay)+(C.foodToday?', counting the '+fmt(C.foodToday)+' already spent on food today':'')+'.'
+      :'From today to '+fmtDay(R.lastDay)+'.';
+    drawDaily();
     // the line on the food chart: your food cap, or the food budget it predicts
     var line=$('#fp-capline'),mx=+$('#fp-fchart').dataset.max,fv=food?C.left:C.cap;
     line.hidden=!(fv>0);
@@ -515,7 +506,7 @@ var Forecast=(function(){
       '<option value="none"'+(k==='none'?' selected':'')+'>Nothing</option>'+
       cs.map(function(x,j){return '<option value="'+x.key+'"'+(x.key===k?' selected':'')+'>'+esc(x.name)+(j===0?' (last cycle)':'')+'</option>';}).join('')+'</select></label>';
   }
-  function drawDaily(limit){
+  function drawDaily(){
     var box=$('#fd-chart');if(!box) return;
     var F=R.food,cyc=load().frange!=='60',now=F.now;
     var a=cyc?R.cur.start:now-59,b=cyc?R.lastDay:now,n=b-a+1;
@@ -523,38 +514,34 @@ var Forecast=(function(){
     var usual=R.usual.food,mx=usual,G=cyc?fcmpCycle():null,ghost=function(i){if(!G) return null;var gd=G.start+i;return gd<=G.end?(F.byDay[gd]||0):null;};
     for(var d=a;d<=Math.min(b,now);d++) mx=Math.max(mx,F.byDay[d]||0);
     if(G) for(var gi=0;gi<n;gi++) mx=Math.max(mx,ghost(gi)||0);
-    if(limit>0) mx=Math.max(mx,limit);
     // round gridlines: a nice step, four or so of them
     var stp=Viz.niceMax(mx*1.1/4),nt=Math.ceil(mx*1.1/stp),top=stp*nt,Y=function(v){return pt+ih*(1-v/top);},bw=iw/n,gap=Math.min(2,bw*0.25);
     var g='';
     for(var t=0;t<=nt;t++){var v=stp*t;g+='<line class="ol-grid'+(t===0?' zero':'')+'" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/><text class="ol-ax" x="'+(pl-6)+'" y="'+(Y(v)+3.5).toFixed(1)+'" text-anchor="end">'+esc(K(v))+'</text>';}
-    var bars='',ghosts='',over=0,spent=0,days=0,lab='',every=Math.max(1,Math.ceil(n*46/iw));
+    var bars='',ghosts='',spent=0,days=0,lab='',every=Math.max(1,Math.ceil(n*46/iw));
     for(var i=0;i<n;i++){
-      var day=a+i,x=pl+i*bw,v2=F.byDay[day]||0,past=day<=now,isOver=past&&limit>0&&v2>limit;
+      var day=a+i,x=pl+i*bw,v2=F.byDay[day]||0,past=day<=now;
       // days with nothing logged at all are gaps in the record, not days without food
-      if(past&&(F.logged[day]||v2)){days++;spent+=v2;if(isOver) over++;}
+      if(past&&(F.logged[day]||v2)){days++;spent+=v2;}
       var gv=ghost(i);
-      var tip=fmtDay(day)+(day===now?' (today)':'')+'\n'+(!past?'Still to come':v2?'Food '+fmt(v2)+(limit>0?(isOver?', '+fmt(v2-limit)+' over the limit':', '+fmt(limit-v2)+' under the limit'):'')+'\n'+(F.items[day]||[]).slice(0,4).join('\n'):F.logged[day]?'No food logged':'Nothing logged this day')+
+      var tip=fmtDay(day)+(day===now?' (today)':'')+'\n'+(!past?'Still to come':v2?'Food '+fmt(v2)+'\n'+(F.items[day]||[]).slice(0,4).join('\n'):F.logged[day]?'No food logged':'Nothing logged this day')+
         (gv!=null?'\n'+G.name+', day '+(i+1)+' ('+fmtDay(G.start+i)+'): '+(gv?fmt(gv):'no food logged'):'');
       if(gv) ghosts+='<rect class="fd-ghost" x="'+(x+gap/2).toFixed(1)+'" y="'+Y(gv).toFixed(1)+'" width="'+Math.max(1,bw-gap).toFixed(1)+'" height="'+(pt+ih-Y(gv)).toFixed(1)+'" rx="'+Math.min(3,bw/4).toFixed(1)+'"/>';
-      if(past&&v2>0) bars+='<rect class="fd-bar'+(isOver?' over':'')+(day===now?' now':'')+'" x="'+(x+gap/2).toFixed(1)+'" y="'+Y(v2).toFixed(1)+'" width="'+Math.max(1,bw-gap).toFixed(1)+'" height="'+(pt+ih-Y(v2)).toFixed(1)+'" rx="'+Math.min(3,bw/4).toFixed(1)+'"/>';
+      if(past&&v2>0) bars+='<rect class="fd-bar'+(day===now?' now':'')+'" x="'+(x+gap/2).toFixed(1)+'" y="'+Y(v2).toFixed(1)+'" width="'+Math.max(1,bw-gap).toFixed(1)+'" height="'+(pt+ih-Y(v2)).toFixed(1)+'" rx="'+Math.min(3,bw/4).toFixed(1)+'"/>';
       else if(!past) bars+='<rect class="fd-future" x="'+(x+gap/2).toFixed(1)+'" y="'+(pt+ih-2)+'" width="'+Math.max(1,bw-gap).toFixed(1)+'" height="2"/>';
       bars+='<rect class="fd-hit" data-tip="'+esc(tip)+'" x="'+x.toFixed(1)+'" y="'+pt+'" width="'+bw.toFixed(1)+'" height="'+ih+'"/>';
       if(day===now||(i%every===0&&Math.abs(day-now)>=every)) lab+='<text class="ol-ax'+(day===now?' ol-cur':'')+'" x="'+(x+bw/2).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(day===now?'Today':fmtDay(day))+'</text>';
     }
     var lines='<line class="fd-use" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(usual).toFixed(1)+'" y2="'+Y(usual).toFixed(1)+'"/>';
-    if(limit>0) lines+='<line class="fd-lim" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(limit).toFixed(1)+'" y2="'+Y(limit).toFixed(1)+'"/><text class="fd-limt" x="'+(W-pr)+'" y="'+(Y(limit)-4).toFixed(1)+'" text-anchor="end">Limit '+esc(fmt(limit))+'</text>';
-    box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Food spent per day against the daily limit">'+g+bars+ghosts+lines+lab+'</svg>';
+    box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Food spent each day">'+g+bars+ghosts+lines+lab+'</svg>';
     var st=(cyc?'This cycle: ':'Last 60 days: ')+fmt(spent)+' on food, '+fmt(spent/Math.max(1,days))+' a day over the '+days+(days===1?' day':' days')+' you logged';
-    st+=limit>0?' · over your '+fmt(limit)+' limit on '+over+' of them':' · set a food limit to compare';
-    if(cyc) st+=' · '+R.days+(R.days===1?' day':' days')+' left, today included';
     // the comparison cycle up to the same day of its cycle
     if(G){var upto=Math.min(n,now-a+1),gs=0;for(var gk=0;gk<upto;gk++) gs+=ghost(gk)||0;
       st+=' · '+G.name+' by day '+upto+': '+fmt(gs)+(gs>0?' ('+(spent>=gs?'+':'\u2212')+fmt(Math.abs(spent-gs))+' now)':'');}
     $('#fd-stats').textContent=st;
   }
 
-  // ---------------------------------------------------------------- money in, out and saved
+  // ---------------------------------------------------------------- money in, out and saved (shown on Insights)
   /* One column per month since January: what you were paid (Income tab), split into
      what went to Pay myself and what was spent (Tracking tab), with what was left over,
      or what came from earlier money when spending and saving came to more than the pay.
@@ -613,12 +600,12 @@ var Forecast=(function(){
   function cfPrompt(){
     var k=ymKey(R.cur.start),i=(L.S.income||{})[k];
     if(i&&i.received!=null) return '';
-    return '<section class="pnl cf-ask" id="cf-ask"><div class="pnl-b"><div class="cf-ask-t"><b>New pay cycle · '+esc(ymName(k,true))+'</b><span>How much did you receive this payday? It keeps your money-in chart up to date.</span></div>'+
+    return '<section class="pnl cf-ask" id="cf-ask"><div class="pnl-b"><div class="cf-ask-t"><b>New pay cycle · '+esc(ymName(k,true))+'</b><span>How much did you receive this payday? It keeps the money in, out and saved chart on Insights up to date.</span></div>'+
       '<div class="cf-ask-f" data-cf-month="'+k+'"><span class="fp-in"><span>Rs</span><input class="inline" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="Salary received" aria-label="Salary received"></span>'+
       '<button type="button" class="btn primary sm" data-cf-save>Save</button></div></div></section>';
   }
-  function cfView(M){
-    CF=cashflow(M);
+  function cfView(M,ui){
+    ui0=ui;CF=cashflow(M);
     if(!CF.length) return '';
     return ui0.pnl('cf','Money in, out and saved','each pay cycle since '+esc(ymName(CF[0].key,true)),
       '<div class="cf-kpis" id="cf-kpis"></div>'+
@@ -715,6 +702,17 @@ var Forecast=(function(){
       if(E) E.toast('Saved '+fmt(v)+' as received in '+ymName(k,true)+'.');
     }).catch(function(e){btn.disabled=false;if(E) E.toast(L.errMsg(e));});
   }
+
+  // the chart is on Insights and the salary question on Forecast, so both are listened for on the page
+  document.addEventListener('click',function(e){
+    if(!e.target.closest) return;
+    var c=e.target.closest('[data-cf]'),sv=e.target.closest('[data-cf-save]');
+    if(sv) saveIncome(sv); else if(c){load().cfSel=c.dataset.cf;save();drawCf();}
+  });
+  document.addEventListener('keydown',function(e){
+    var f=e.key==='Enter'&&e.target.closest&&e.target.closest('[data-cf-month]');
+    if(f){e.preventDefault();saveIncome($('[data-cf-save]',f));}
+  });
 
   // ---------------------------------------------------------------- savings outlook
   /* Where Pay myself goes over the coming months. Each month: salary in, then Mama,
@@ -961,7 +959,7 @@ var Forecast=(function(){
     // lever readouts
     var pc=function(v){return (v>0?'+':'')+v+'%';};
     var set=function(k,o,sm){var a=$('#lab-o-'+k),b=$('#lab-s-'+k);if(a) a.textContent=o;if(b) b.textContent=sm;};
-    set('food',pc(L.food),fmt(r100(X.spend.food))+' a month · '+fmt(r100(X.spend.food/MDAYS))+' a day');
+    set('food',pc(L.food),fmt(r100(X.spend.food))+' a month');
     set('shop',pc(L.shop),fmt(r100(X.spend.shop))+' a month');
     set('ride',pc(L.ride),fmt(r100(X.spend.ride))+' a month');
     set('sur',pc(L.sur),fmt(r100(X.spend.sur))+' a month on average');
@@ -1160,8 +1158,8 @@ var Forecast=(function(){
       ' − fixed costs '+esc(fmt(r100(fixed)))+' − food '+esc(fmt(r100(modest.food)))+' − shopping '+esc(fmt(r100(modest.shop)))+' = <b>'+esc(fmt(r100(best)))+'</b>.';
     // how the target sits against your costs
     var fl={fixed:['critical','Runs into your fixed costs','After your fixed costs ('+fmt(r100(fixed))+', listed below), your base leaves '+fmt(r100(free))+'. Saving '+fmt(T)+' is '+fmt(r100(-room))+' more than that, with nothing left for food. The most you could save, eating nothing, is '+fmt(r100(free))+'; going modest it is '+fmt(rec)+'.'],
-      deep:['warning','Deeper than your cheaper months','Saving '+fmt(T)+' leaves '+fmt(r100(room))+' a month for food, shopping'+(Q.cutRide?', InDrive':'')+' and surprise buys, '+fmt(r100(T-best))+' below your cheaper months. Food would be '+fmt(r100(bud.food))+' a month ('+fmt(r100(bud.food/MDAYS))+' a day), against '+fmt(r100(modest.food/MDAYS))+' a day in your cheaper months.'],
-      modest:['good','Doable','Saving '+fmt(T)+' needs '+fmt(r100(T-usual))+' a month less than your usual, no more than going modest saves. Shopping '+fmt(r100(bud.shop))+', surprise buys '+fmt(r100(bud.surprise))+(Q.cutRide?', InDrive '+fmt(r100(bud.ride)):'')+', food '+fmt(r100(bud.food))+' a month ('+fmt(r100(bud.food/MDAYS))+' a day).'],
+      deep:['warning','Deeper than your cheaper months','Saving '+fmt(T)+' leaves '+fmt(r100(room))+' a month for food, shopping'+(Q.cutRide?', InDrive':'')+' and surprise buys, '+fmt(r100(T-best))+' below your cheaper months. Food would be '+fmt(r100(bud.food))+' a month, against '+fmt(r100(modest.food))+' in your cheaper months.'],
+      modest:['good','Doable','Saving '+fmt(T)+' needs '+fmt(r100(T-usual))+' a month less than your usual, no more than going modest saves. Shopping '+fmt(r100(bud.shop))+', surprise buys '+fmt(r100(bud.surprise))+(Q.cutRide?', InDrive '+fmt(r100(bud.ride)):'')+', food '+fmt(r100(bud.food))+' a month.'],
       easy:['good','Your usual month already does this','Your usual month saves about '+fmt(r100(usual))+', '+fmt(r100(usual-T))+' more than your target, without cutting anything.']}[level];
     $('#sp-flag').innerHTML='<div class="sp-flag '+fl[0]+'"><b>'+esc(fl[1])+'</b><p>'+esc(fl[2])+'</p></div>';
     // every fixed cost a month, one by one
@@ -1412,5 +1410,5 @@ var Forecast=(function(){
   function fee(key){var s=load();return s.fees[key]!=null?s.fees[key]:(PEOPLE.filter(function(p){return p.key===key;})[0]||{}).fee||0;}
   function setFee(key,v){var s=load();s.fees[key]=v;save();}
 
-  return {billAmt:billAmt,setBillAmt:setBillAmt,fee:fee,setFee:setFee,view:view,draw:draw,_model:model,_compute:compute,_inputs:inputs};
+  return {billAmt:billAmt,setBillAmt:setBillAmt,fee:fee,setFee:setFee,view:view,draw:draw,flow:cfView,drawFlow:drawCf,_model:model,_compute:compute,_inputs:inputs};
 })();
