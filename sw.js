@@ -9,7 +9,7 @@ self.addEventListener('activate',function(e){
 });
 self.addEventListener('fetch',function(e){
   var u=new URL(e.request.url);
-  if(e.request.method!=='GET'||u.origin!==self.location.origin) return;
+  if(e.request.method!=='GET'||u.origin!==self.location.origin||/\/app\//.test(u.pathname)) return; // app/ holds the Android download
   // the page itself is always checked with the server, so a new deploy shows on the next load;
   // scripts and styles carry the deploy's version in their address
   var net=e.request.mode==='navigate'?fetch(e.request.url,{cache:'no-cache',credentials:'same-origin'}):fetch(e.request);

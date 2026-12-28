@@ -22,6 +22,7 @@ object Ico {
     val close = of("M6 6 L18 18", "M18 6 L6 18")
     val check = of("M5 12.5 L10 17.5 L19 7.5")
     val settings = of("M4 7 H13", "M17 7 H20", "M4 17 H7", "M11 17 H20", "M15 5 A2 2 0 1 0 15 9 A2 2 0 1 0 15 5", "M9 15 A2 2 0 1 0 9 19 A2 2 0 1 0 9 15")
+    val download = of("M12 4 V15", "M7 10.5 L12 15.5 L17 10.5", "M5 20 H19")
     val refresh = of("M20 5 V10 H15", "M19.5 10 A8 8 0 1 0 20 14")
     val search = of("M11 5 A6 6 0 1 0 11 17 A6 6 0 1 0 11 5", "M15.5 15.5 L20 20")
     val left = of("M15 6 L9 12 L15 18")

@@ -29,6 +29,8 @@ jobs:
           mkdir _site
           cp index.html styles.css config.js logic.js brain.js viz.js app.js views.js forecast.js insights.js weeks.js editor.js sw.js manifest.webmanifest .nojekyll _site/
           cp -r icons _site/
+          # The Android app and latest.json, which the installed app checks for updates
+          cp -r app _site/
           # Stamp asset URLs with the commit so browsers fetch new files after each deploy
           v="${GITHUB_SHA::7}"
           sed -i -E "s#(href|src)=\"(styles\.css|config\.js|logic\.js|app\.js|editor\.js|viz\.js|views\.js|forecast\.js|brain\.js|insights\.js|weeks\.js)\"#\1=\"\2?v=$v\"#g" _site/index.html

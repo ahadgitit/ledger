@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import androidx.work.*
+import io.github.ahadgitit.ledger.BuildConfig
 import io.github.ahadgitit.ledger.widget.Notify
 import io.github.ahadgitit.ledger.widget.BalanceWidget
 import kotlinx.coroutines.CoroutineScope
@@ -13,6 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.Duration
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
@@ -24,6 +26,8 @@ open class App : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val google by lazy { Google(this) }
     val store by lazy { makeStore().also { s -> s.onWaiting = { Work.send(this) } } }
+    val updates by lazy { makeUpdates() }
+    protected open fun makeUpdates() = Updates(File(cacheDir, "update"), BuildConfig.VERSION_CODE, scope) { Installer.install(this, it) }
     protected open fun makeStore() = Store(filesDir, GoogleSheets(SHEET_ID, { google.token() }, { google.drop(it) }), scope)
     override fun onCreate() {
         super.onCreate()

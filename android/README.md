@@ -10,6 +10,8 @@ A native app (Kotlin, Jetpack Compose) for the same Google Sheet the web app use
 
 `./gradlew :app:assembleRelease` with an Android SDK (platform 35). For a signed build put `keystore.properties` here (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). It and the key are git-ignored and must stay out of the repository. An update installs over the old app only when signed with the same key.
 
+`./release.sh "What is new"` builds the signed app and puts it with `latest.json` in `/app`, which GitHub Pages serves next to the web app. The installed app checks that file when it is opened, downloads the new version, compares its SHA-256 and hands it to Android, which only accepts the same signing key.
+
 Google has to know the app: in the web app's Google Cloud project, create an OAuth client of type Android with package `io.github.ahadgitit.ledger` and the SHA-1 of the signing key (the app shows both under Settings, Google setup).
 
 ## Test

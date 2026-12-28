@@ -26,6 +26,7 @@ import java.nio.file.Files
 
 class FakeApp : App() {
     val sheet = FakeSheets(Sample.rows(months = MONTHS.take(8).toList(), firstPay = todayNum() - 215, today = todayNum() - 1), Sample.income)
+    override fun makeUpdates() = Updates(Files.createTempDirectory("u").toFile(), 1, scope, "http://127.0.0.1:9/") {}
     override fun makeStore() = Store(Files.createTempDirectory("l").toFile(), sheet, scope)
 }
 

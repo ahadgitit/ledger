@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         locked = app.store.prefs.value.lock && canLock()
         if (state == null) take(intent)
-        setContent { LedgerTheme { if (locked) LockScreen { askUnlock() } else Root(nav, app.google, ::connect, canLock(), ::remind) } }
+        setContent { LedgerTheme { if (locked) LockScreen { askUnlock() } else Root(nav, app.google, ::connect, canLock(), ::remind, app.updates) } }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); take(intent) }
     private fun take(i: Intent) { if (i.getBooleanExtra("balances", false)) nav.sheet = Sheet.Balances; i.getIntExtra("tab", -1).let { if (it >= 0) nav.tab = it } }
@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         if (app.store.prefs.value.lock && canLock() && leftAt != 0L && SystemClock.elapsedRealtime() - leftAt > 60_000) locked = true
         if (locked) askUnlock()
-        app.store.refreshIfOld(60_000)
+        app.store.refreshIfOld(60_000); app.updates.check()
     }
     override fun onStop() { super.onStop(); leftAt = SystemClock.elapsedRealtime() }
 

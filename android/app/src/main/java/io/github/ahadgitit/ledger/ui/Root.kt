@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 private val TABS = listOf("Today" to Ico.today, "Spending" to Ico.spending, "Entries" to Ico.entries, "Plan" to Ico.plan, "Insights" to Ico.insights)
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun Root(nav: Nav, google: Google?, connect: () -> Unit, lockable: Boolean, remind: (Boolean) -> Unit) {
+@Composable fun Root(nav: Nav, google: Google?, connect: () -> Unit, lockable: Boolean, remind: (Boolean) -> Unit, updates: Updates? = null) {
     val store = nav.store; val book by store.book.collectAsStateC(); val s by store.status.collectAsStateC(); val jobs by store.jobs.collectAsStateC(); val bar = remember { SnackbarHostState() }; var asked by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { store.messages.collect { m -> bar.currentSnackbarData?.dismiss(); launch {
         val r = bar.showSnackbar(m.text, m.action, m.action == null, if (m.action != null) SnackbarDuration.Long else SnackbarDuration.Short)
@@ -48,13 +48,14 @@ private val TABS = listOf("Today" to Ico.today, "Spending" to Ico.spending, "Ent
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad)) {
             if (b == null) { if (s.loaded) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } else ConnectScreen(google, store, connect) }
-            else if (full == Full.Settings) SettingsScreen(nav, google, connect, lockable, remind)
+            else if (full == Full.Settings) SettingsScreen(nav, google, connect, lockable, remind, updates)
             else if (full == Full.Cycle) CycleScreen(nav, b)
             else PullToRefreshBox(asked && s.busy, { asked = true; store.refresh() }, Modifier.fillMaxSize()) {
                 Column {
                     val stuck = jobs.firstOrNull { it.error != null }
                     val note = when { s.signIn -> Triple("Google needs you to sign in again", "Nothing is lost. Entries stay on this phone until then.", "Sign in"); stuck != null -> Triple("An entry could not be sent", stuck.error, "See"); s.error != null -> Triple(s.error!!, "Showing the copy read ${ago(s.at)}.", "Retry"); else -> null }
                     if (note != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) { Notice(if (s.signIn) Ico.lock else Ico.cloud, note.first, note.second, note.third) { if (s.signIn) connect() else if (stuck != null) nav.full = Full.Settings else store.refresh() } }
+                    if (note == null && nav.tab == 0 && updates != null) UpdateNotice(updates)
                     key(nav.tab) { when (nav.tab) { 0 -> TodayScreen(nav, b); 1 -> SpendingScreen(nav, b); 2 -> EntriesScreen(nav, b); 3 -> PlanScreen(nav, b); else -> InsightsScreen(nav, b) } }
                 }
             }

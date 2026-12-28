@@ -42,7 +42,7 @@ private fun copy(c: Context, what: String, s: String) = c.getSystemService(Clipb
     }
 }
 
-@Composable fun SettingsScreen(nav: Nav, google: Google?, connect: () -> Unit, lockable: Boolean, remind: (Boolean) -> Unit) {
+@Composable fun SettingsScreen(nav: Nav, google: Google?, connect: () -> Unit, lockable: Boolean, remind: (Boolean) -> Unit, updates: Updates? = null) {
     val store = nav.store; val p by store.prefs.collectAsStateC(); val s by store.status.collectAsStateC(); val jobs by store.jobs.collectAsStateC(); val c = LocalContext.current; var setup by remember { mutableStateOf(false) }; var out by remember { mutableStateOf(false) }
     Page {
         Panel("Google Sheet") {
@@ -62,10 +62,32 @@ private fun copy(c: Context, what: String, s: String) = c.getSystemService(Clipb
             Toggle("Hide balances on the widget", p.hideWidget) { v -> store.setPrefs { it.copy(hideWidget = v) } }
         }
         Panel("Weeks start on") { ChipRow { listOf(1, 5, 6, 0).forEach { d -> Chip(WDF[d], p.dow == d) { store.setPrefs { it.copy(dow = d) } } } } }
+        if (updates != null) UpdatePanel(updates)
         Panel("Google setup", right = { LinkText(if (setup) "Close" else "Show") { setup = !setup } }) { Small("Only needed if signing in fails.") }
         if (setup) SetupPanel(google, store)
         if (!out) Ghost("Disconnect this phone", Modifier.fillMaxWidth()) { out = true }
         else Panel("Disconnect?") { Small("The copy of the sheet on this phone is removed. The sheet itself is not touched.${if (jobs.isNotEmpty()) " ${plural(jobs.size, "entry")} still waiting stay here until you connect again." else ""}", color = C.ink2); Gap(); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Ghost("Stay", Modifier.weight(1f)) { out = false }; Ghost("Disconnect", Modifier.weight(1f)) { store.forget(); nav.full = null } } }
-        Small("Ledger ${BuildConfig.VERSION_NAME}", Modifier.padding(horizontal = 4.dp))
+        if (updates == null) Small("Ledger ${BuildConfig.VERSION_NAME}", Modifier.padding(horizontal = 4.dp))
+    }
+}
+
+private fun start(c: android.content.Context, u: Updates) { if (Installer.allowed(c)) u.update() else Installer.ask(c) }
+private fun doing(s: UpdateState) = if (s.step == Step.LOADING) "Downloading, ${(s.done * 100).toInt()}%" else "Installing. Ledger closes for a moment, then open it again."
+
+/** On Today, only when there is a newer version. */
+@Composable fun UpdateNotice(u: Updates) {
+    val s by u.state.collectAsStateC(); val r = s.next ?: return; val c = LocalContext.current; val busy = s.step == Step.LOADING || s.step == Step.INSTALLING
+    Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) { Notice(Ico.download, "Ledger ${r.name} is ready", if (busy) doing(s) else s.error ?: r.notes.ifEmpty { null }, if (busy) null else "Update") { start(c, u) } }
+}
+@Composable fun UpdatePanel(u: Updates) {
+    val s by u.state.collectAsStateC(); val r = s.next; val c = LocalContext.current; val busy = s.step == Step.LOADING || s.step == Step.INSTALLING; val ok = remember(s) { Installer.allowed(c) }
+    Panel("App updates", right = { if (r == null && s.step == Step.IDLE) LinkText("Check") { u.check(true) } }) {
+        Line("Installed", "Ledger ${BuildConfig.VERSION_NAME}")
+        s.error?.let { Small(it, color = C.warning) }
+        if (r == null) { if (s.step == Step.CHECKING) Small("Looking for a newer version") else if (s.asked && s.error == null) Small("This is the newest version.") }
+        else {
+            Line("Available", "Ledger ${r.name}", sub = r.notes.ifEmpty { null }); Gap(4.dp)
+            if (busy) Small(doing(s), color = C.ink2) else { if (!ok) { Small("Android asks once: allow Ledger to install apps, come back here and tap Update.", color = C.ink2); Gap(8.dp) }; Primary("Update", Modifier.fillMaxWidth()) { start(c, u) } }
+        }
     }
 }
