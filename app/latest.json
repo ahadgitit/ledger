@@ -1,8 +1,8 @@
 {
- "code": 7,
- "name": "1.6",
- "file": "Ledger-1.6.apk",
+ "code": 8,
+ "name": "1.7",
+ "file": "Ledger-1.7.apk",
  "size": 2299823,
- "sha256": "0a1c0539684abee2849abfbe2fa0051067479a7bb64e01f492ba4b6b8285b48d",
- "notes": "Charts with many bars are now easy to read rows, the Touheed chart is here, and groceries go back to January."
+ "sha256": "8b32d1d12d16994bb1d9c73f373473e46d7cf481e4c60246f8879b4b6e8573e0",
+ "notes": "Weeks: a line for every payday, and a table of what each week went on in place of After payday."
 }

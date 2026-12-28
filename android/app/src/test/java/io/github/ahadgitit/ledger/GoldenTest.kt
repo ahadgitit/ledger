@@ -54,7 +54,6 @@ class GoldenTest {
             val g = o["weeks"]!!.jsonArray[n].jsonObject; val k = Brain.weekly(all, cyc, today, dow, day); val l = k.list
             same("weeks$n.lost", g["lost"]!!, k.lost)
             same("weeks$n", JsonArray(g["w"]!!.jsonArray.map { JsonArray(it.jsonArray.dropLast(1)) }), l.mapIndexed { i, x -> val u = Brain.usualWeek(l, i, 8, if (x.open) minOf(7, today - x.start + 1) else 7); listOf(x.start, x.total, x.tx.size, u.n, u.total, u.rest, u.cat("food"), u.item("lunch")) })
-            same("since$n", g["since"]!!, Brain.sincePayday(cyc, l).map { listOf(it.k, it.day, it.days) })
         }
         s("tidy", Brain.tidy(rows, all, cyc).map { listOf(it.row, it.title, it.fix?.to) })
         val fc = o["fc"]!!.jsonObject; val m = Forecast.model(all, cyc, today, set)

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -59,7 +60,11 @@ class ScreenTest {
     private fun long(name: String, tab: Int, plan: PlanSettings = PlanSettings(), f: Nav.() -> Unit = {}) { app(tab, plan, f); shot(name) }
 
     @Test @Config(qualifiers = "w393dp-h1900dp-420dpi") fun today() { long("today", 0); rule.onNodeWithText("Left to spend today").assertDoesNotExist(); listOf("Remaining", "Savings", "In ABL", "Sadapay", "Cash").forEach { rule.onNodeWithText(it).assertExists() } }
-    @Test @Config(qualifiers = "w393dp-h2600dp-420dpi") fun weeks() = long("weeks", 1)
+    @Test @Config(qualifiers = "w393dp-h2600dp-420dpi") fun weeks() {
+        long("weeks", 1); rule.onNodeWithText("After payday").assertDoesNotExist(); assertTrue(rule.onAllNodesWithText(" pay, ", substring = true).fetchSemanticsNodes().isNotEmpty())
+        rule.onAllNodes(SemanticsMatcher("opens a cell") { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label?.contains(", week of ") == true }).onFirst().performScrollTo().performClick(); rule.waitForIdle(); shot("week-cell")
+    }
+    @Test @Config(qualifiers = "w320dp-h3000dp-320dpi", fontScale = 1.3f) fun smallPhoneBigTextWeeks() = long("small-weeks", 1)
     @Test @Config(qualifiers = "w393dp-h3200dp-420dpi") fun months() { long("months", 1) { spending = 1 }; rule.onNodeWithText("Show all").performClick(); rule.waitForIdle(); rule.onNodeWithText("InDrive in", substring = true).assertExists() }
     @Test @Config(qualifiers = "w393dp-h852dp-420dpi") fun entries() { long("entries", 2); rule.onAllNodesWithText("lunch", substring = true, ignoreCase = true).onFirst().assertExists() }
     @Test @Config(qualifiers = "w393dp-h4300dp-420dpi") fun plan() = long("plan", 3, PlanSettings(shopCap = 4000.0, lab = mapOf("food" to -20), planned = listOf(Planned(ym(todayNum() + 60), "Phone", 25000.0)))).also { rule.onNodeWithText("a day until", substring = true).assertDoesNotExist(); rule.onNodeWithText("a day left", substring = true).assertDoesNotExist() }

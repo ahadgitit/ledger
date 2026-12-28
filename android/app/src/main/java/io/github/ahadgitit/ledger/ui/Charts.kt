@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -93,12 +94,13 @@ private fun nice(v: Double): Double { if (v <= 0) return 1.0; val p = 10.0.pow(f
     if (maxWidth / v.size.coerceAtLeast(1) < 40.dp) RowBars(v, colors, labels, desc, Modifier.padding(top = 8.dp), onSel = onSel) else Stacks(v, colors, labels, desc, each = true, onSel = onSel)
 }
 
-/** Many bars on a phone: one row each, newest first, with its figure beside it. A bar past cap ends in a point. */
-@Composable fun RowBars(v: List<List<Double>>, colors: List<Color>, labels: List<String>, desc: String, modifier: Modifier = Modifier, line: Double? = null, cap: Double? = null, sel: Int? = null, onSel: (Int) -> Unit) {
+/** Many bars on a phone: one row each, newest first, with its figure beside it. A bar past cap ends in a point.
+    marks puts a named divider under a row, between it and the older ones. */
+@Composable fun RowBars(v: List<List<Double>>, colors: List<Color>, labels: List<String>, desc: String, modifier: Modifier = Modifier, line: Double? = null, cap: Double? = null, sel: Int? = null, marks: Map<Int, String> = emptyMap(), onSel: (Int) -> Unit) {
     val sums = v.map { p -> p.sumOf { max(0.0, it) } }; val mx = (cap ?: max(sums.maxOrNull() ?: 0.0, line ?: 0.0)).let { if (it <= 0) 1.0 else it }
     val name = with(LocalDensity.current) { 13.sp.toDp() * ((labels.maxOfOrNull { it.length } ?: 3) * 0.6f + 1f) }; val fig = with(LocalDensity.current) { 12.sp.toDp() * 3.5f }
     Column(modifier.fillMaxWidth().semantics { contentDescription = desc }) {
-        for (i in v.indices.reversed()) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(if (sel == i) C.raise else Color.Transparent).clickable { onSel(i) }.height(34.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        for (i in v.indices.reversed()) { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(if (sel == i) C.raise else Color.Transparent).clickable { onSel(i) }.height(34.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(labels[i], Modifier.width(name), style = T.small, color = if (sel == i) C.ink else C.ink2, maxLines = 1)
             Canvas(Modifier.weight(1f).fillMaxHeight()) {
                 val h = 14.dp.toPx(); val top = (size.height - h) / 2; val g = 2.dp.toPx(); val full = (size.width * min(1.0, sums[i] / mx)).toFloat(); val cut = sums[i] > mx * 1.0001; val r = 3.dp.toPx(); var x = 0f
@@ -108,6 +110,8 @@ private fun nice(v: Double): Double { if (v <= 0) return 1.0; val p = 10.0.pow(f
                 line?.takeIf { it > 0 }?.let { val at = (size.width * min(1.0, it / mx)).toFloat(); drawLine(C.ink2, Offset(at, 0f), Offset(at, size.height), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))) }
             }
             Text(if (sums[i] > 0) short(sums[i]) else "\u2013", Modifier.width(fig), style = T.numS, color = C.ink, textAlign = TextAlign.End, maxLines = 1)
+        }
+            marks[i]?.let { Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) { Text(it, style = T.cap, color = C.good, maxLines = 1); Spacer(Modifier.width(8.dp)); HorizontalDivider(Modifier.weight(1f), color = C.good.copy(alpha = 0.55f)) } }
         }
     }
 }

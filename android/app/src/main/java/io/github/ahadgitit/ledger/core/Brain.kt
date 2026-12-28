@@ -337,19 +337,6 @@ object Brain {
         return Usual(p.size, median(cut.map { l -> l.sumOf { it.amt } }), cut.map { l -> l.groupBy { it.cat }.mapValues { e -> e.value.sumOf { it.amt } } },
             cut.map { l -> l.groupBy { itemName(it) }.mapValues { e -> e.value.sumOf { it.amt } } }, median(p.map { x -> x.day.drop(days).sum() }), (0..6).map { d -> median(p.map { it.day[d] }) })
     }
-    class Since(val k: Int, val day: Double, val days: Int)
-    fun sincePayday(cyc: List<Cycle>, w: List<Week>): List<Since> {
-        val tx = w.flatMap { it.tx }
-        return (0..4).map { k ->
-            var v = 0.0; var d = 0
-            for (i in 0 until cyc.size - 1) {
-                val a = cyc[i].start + k * 7; val b = if (k == 4) cyc[i + 1].start else min(a + 7, cyc[i + 1].start)
-                if (b <= a) continue
-                d += b - a; tx.forEach { if (it.day!! in a until b) v += it.amt }
-            }
-            Since(k, if (d > 0) v / d else 0.0, d)
-        }.filter { it.days >= 7 }
-    }
 
     // ------------------------------------------------------------ rows worth tidying
     private fun lev(a: String, b: String): Int {

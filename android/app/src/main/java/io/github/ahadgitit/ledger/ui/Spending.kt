@@ -1,12 +1,22 @@
 package io.github.ahadgitit.ledger.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.ahadgitit.ledger.core.*
 import io.github.ahadgitit.ledger.data.*
 import kotlin.math.max
@@ -49,18 +59,44 @@ import kotlin.math.min
             if (gone.isNotEmpty()) Small("Usual but not this week: " + gone.take(5).joinToString(", ") { (if (byItem) it else Cats.name(it)) + " (" + group(if (byItem) u.item(it) else u.cat(it)) + ")" } + ".", Modifier.padding(top = 8.dp)) }
     }
     val from = max(0, l.size - 12); val shown = l.subList(from, l.size)
-    Panel("Week by week", sub = "Tap a week to open it.") {
+    val paid = remember(l) { b.cycles.mapNotNull { c -> shown.indexOfFirst { c.start in it.start..it.end }.takeIf { it > 0 }?.let { it to c } }.toMap() }
+    Panel("Week by week", sub = "Tap a week to open it. Weeks under a green line came before that payday.") {
         val full = shown.filter { !it.open && !it.part }; val med = median(full.map { it.total })
         val big = shown.maxOf { it.total }; val cap = if (full.size > 5 && med > 0 && big > med * 3) med * 3 else null
-        RowBars(shown.map { listOf(it.total) }, listOf(C.accent2), shown.map { dm(it.start) }, "Spending in the last ${shown.size} weeks", line = med, cap = cap, sel = (i - from).takeIf { it >= 0 }) { back = l.size - 1 - (from + it) }
+        RowBars(shown.map { listOf(it.total) }, listOf(C.accent2), shown.map { dm(it.start) }, "Spending in the last ${shown.size} weeks", line = med, cap = cap, sel = (i - from).takeIf { it >= 0 }, marks = paid.mapValues { (_, c) -> "${c.name} pay, ${dm(c.start)}" }) { back = l.size - 1 - (from + it) }
         Small("The dashed line is the middle week, ${fmt(med)}." + if (cap != null) " A pointed end is a week too big to draw to scale." else "", Modifier.padding(top = 6.dp))
     }
-    val since = remember(l) { Brain.sincePayday(b.cycles, l) }
-    if (since.size > 1) Panel("After payday", sub = "What a day costs, by how long ago payday was") {
-        Bars(since.map { it.day }, since.map { if (it.k == 4) "later" else "week ${it.k + 1}" }, "Average spending a day in each week after payday", h = 120.dp)
-        val a = since.first().day; val z = since.drop(1).minOf { it.day }; if (z > 0 && a > z * 1.15) Small("The first week costs ${fmt(a - z)} a day more than your quietest one.", Modifier.padding(top = 6.dp), C.ink2)
-    }
+    WeekGrid(shown, paid.keys, (i - from).takeIf { it >= 0 }, { back = l.size - 1 - (from + it) }) { k, c -> nav.entries(Cats.name(c), "${span(k.start, k.end)}, ${fmt(k.cat[c] ?: 0.0)}", k.tx.filter { it.cat == c }) }
     if (w.lost > 0) Small("${plural(w.lost, "entry")} ${if (w.lost == 1) "has" else "have"} no usable date and ${if (w.lost == 1) "is" else "are"} left out here.")
+}
+
+/** Every category in every week, newest week first. The names stay put while the weeks scroll. */
+@Composable private fun WeekGrid(l: List<Brain.Week>, paid: Set<Int>, sel: Int?, open: (Int) -> Unit, show: (Brain.Week, String) -> Unit) {
+    val cats = remember(l) { l.flatMap { it.cat.keys }.distinct().map { c -> c to l.sumOf { max(0.0, it.cat[c] ?: 0.0) } }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first } }
+    if (cats.isEmpty() || l.size < 2) return
+    var all by rememberSaveable { mutableStateOf(false) }; val rows = if (all) cats else cats.take(8); val em = with(LocalDensity.current) { 12.sp.toDp() }; val high = em * 3; val cell = em * 3.9f
+    Panel("What each week went on", sub = "Newest first, swipe for older weeks. Tap an amount to see its entries.") {
+        Row(Modifier.fillMaxWidth()) {
+            Column(Modifier.width(em * 7.1f)) {
+                Spacer(Modifier.height(high)); rows.forEach { c -> Box(Modifier.height(high).padding(end = 6.dp), contentAlignment = Alignment.CenterStart) { Text(Cats.name(c), style = T.cap, color = C.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis) } }
+                Box(Modifier.height(high), contentAlignment = Alignment.CenterStart) { Text("Total", style = T.cap, color = C.ink, maxLines = 1) }
+            }
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                for (k in l.indices.reversed()) { val w = l[k]
+                    Column(Modifier.width(cell)) {
+                        Column(Modifier.fillMaxWidth().height(high).padding(1.dp).clip(RoundedCornerShape(5.dp)).background(if (sel == k) C.raise else Color.Transparent).clickable { open(k) }, Arrangement.Center, Alignment.CenterHorizontally) { dm(w.start).split(" ").forEach { Text(it, style = T.cap.copy(lineHeight = 14.sp), color = if (sel == k) C.ink else C.muted, maxLines = 1) } }
+                        rows.forEach { c -> val v = w.cat[c] ?: 0.0; val top = l.maxOf { it.cat[c] ?: 0.0 }
+                            Box(Modifier.fillMaxWidth().height(high).padding(1.dp).clip(RoundedCornerShape(5.dp)).background(C.raise).background(if (v > 0) C.cat(c).copy(alpha = (0.18 + 0.52 * v / top).toFloat()) else Color.Transparent).then(if (v > 0) Modifier.clickable(onClickLabel = "${Cats.name(c)}, week of ${dm(w.start)}") { show(w, c) } else Modifier), contentAlignment = Alignment.Center) { if (v > 0) Text(short(v), style = T.numS, color = C.ink, maxLines = 1, softWrap = false) }
+                        }
+                        Box(Modifier.fillMaxWidth().height(high), contentAlignment = Alignment.Center) { Text(if (w.total > 0) short(w.total) else "\u2013", style = T.numS, color = C.ink, maxLines = 1, softWrap = false) }
+                    }
+                    if (k in paid) Box(Modifier.padding(horizontal = 3.dp).width(1.5.dp).height(high * (rows.size + 2)).background(C.good.copy(alpha = 0.55f)))
+                }
+            }
+        }
+        if (cats.size > 8) LinkText(if (all) "Show the 8 biggest" else "Show all ${cats.size} categories") { all = !all }
+        Small("A stronger colour is a bigger week for that category. The green line is a payday.", Modifier.padding(top = 4.dp))
+    }
 }
 
 @Composable private fun ColumnScope.Months(nav: Nav, b: Book) {
