@@ -179,27 +179,9 @@ object Brain {
         return (today - n + 1..today).map { d -> val l = by[d].orEmpty(); DayLog(d, l.size, l.filter { it.isSpend && it.amt > 0 }.sumOf { it.amt }) }
     }
 
-    // ------------------------------------------------------------ payday
-    class PayRange(val early: Int, val mid: Int, val late: Int, val n: Int)
-    fun paydayRange(cyc: List<Cycle>): PayRange? {
-        val starts = cyc.takeLast(8).map { it.start }
-        if (starts.size < 3) return null
-        val doms = starts.map { ymd(it).d }.sorted(); val s = ymd(cyc.last().start)
-        fun mk(d: Int) = dayNum(s.y, s.m + 1, d)
-        return PayRange(mk(doms.first()), mk(jround(median(doms.map { it.toDouble() })).toInt()), mk(doms.last()), doms.size)
-    }
+    // ------------------------------------------------------------ everyday spending
     private val NOT_EVERYDAY = setOf("loaned", "transport", "renovation", "family/home", "bills & subscriptions")
     fun everyday(t: Tx): Boolean = t.isSpend && t.amt > 0 && t.amt < 10000 && t.day != null && t.cat !in NOT_EVERYDAY && Logic.subKey(t) == null && !t.name.contains("groceries", true)
-    /** What an ordinary day costs from this far into a cycle, over the last few full ones. */
-    fun lateDaily(cyc: List<Cycle>, from: Int, n: Int): Double? {
-        var v = 0.0; var d = 0; var used = 0
-        for (i in max(0, cyc.size - 1 - n) until cyc.size - 1) {
-            val c = cyc[i]; val end = cyc[i + 1].start; val s = min(c.start + from, end - 7)
-            c.tx.forEach { t -> if (t.day != null && t.day >= s && t.day < end && everyday(t)) v += t.amt }
-            d += end - s; used++
-        }
-        return if (used > 0) v / d else null
-    }
 
     // ------------------------------------------------------------ people
     private val STOP = "to for from a an the of my me by in on at with and it i loan loaned loans money lent advance pay paid back payment next last month requested needed need asked quick ask gas top up some given gave returned return treat transport fix his her him please urgent recieved received taken week friendly small halfway test cash sadapay abl misc".split(" ").toSet()
@@ -236,22 +218,37 @@ object Brain {
         return Driver(per, fee)
     }
 
-    // ------------------------------------------------------------ home, habits, one-offs
-    private val HOME_RE = Regex("\\b(mama|amma|ammi|mom|mother|milk|generator|petrol|geyser|batteries|furniture)\\b", RegexOption.IGNORE_CASE)
-    class Home(val label: String, val name: String, val open: Boolean) { var groceries = 0.0; var small = 0.0; var big = 0.0; val total get() = groceries + small + big }
-    fun homeCosts(cyc: List<Cycle>): List<Home> = cyc.map { c ->
-        Home(c.label, c.name, c.open).also { o ->
-            c.tx.forEach { t ->
-                if (t.cat == "savings" || t.cat == "transfer" || t.cat == "loaned") return@forEach
-                if (t.name.contains("groceries", true) && t.amt > 0) o.groceries += t.amt
-                else if (t.cat == "family/home" || t.cat == "renovation" || HOME_RE.containsMatchIn("${t.name} ${t.desc}")) { if (abs(t.amt) >= 10000) o.big += t.amt else o.small += t.amt }
-            }
-        }
+    // ------------------------------------------------------------ month by month, habits, one-offs
+    private val GROCERIES = Regex("\\bgrocer", RegexOption.IGNORE_CASE)
+    /** Groceries are the Family/Home entries named so; the rest of that category is the home itself. */
+    fun isGroceries(t: Tx) = t.cat == "family/home" && GROCERIES.containsMatchIn(t.name)
+
+    /** One pay cycle: what came in, what was saved and spent, and what was over or came from earlier money.
+        How much is known: OPEN and TRACKED have entries, PARTIAL only a Saved figure, NONE neither. */
+    enum class Track { OPEN, TRACKED, PARTIAL, NONE }
+    class Flow(val ym: String, val known: Track, val received: Double?, val spent: Double?, val saved: Double?, val pm: Double?, val carry: Double?) {
+        val name get() = MONTHS[ym.drop(5).toInt() - 1]; val label get() = name.take(3)
+        val left: Double? get() = if (received != null && spent != null && saved != null) received - spent - saved else null
     }
-    class Splurge(val label: String, val total: Double, val early: Double, val rows: List<Tx>, val open: Boolean)
-    fun splurge(cyc: List<Cycle>, days: Int): List<Splurge> = cyc.map { c ->
-        val l = c.tx.filter { it.cat in setOf("shopping", "fun", "toiletries") && it.amt > 0 && it.day != null }; val e = l.filter { it.day!! - c.start < days }
-        Splurge(c.label, l.sumOf { it.amt }, e.sumOf { it.amt }, e, c.open)
+    /** Every month from the first pay on record. Saved is how much Pay myself grew; Pay myself itself is a running total. */
+    fun flows(cyc: List<Cycle>, income: Map<String, IncomeRow>): List<Flow> {
+        val by = cyc.associateBy { ym(it.start) }; val keys = (income.keys + by.keys).filter { it >= "2026-01" }.sorted(); if (keys.isEmpty()) return emptyList()
+        val out = ArrayList<Flow>(); var y = keys.first().take(4).toInt(); var m = keys.first().drop(5).toInt(); var prevPm: Double? = null; var run: Double? = null; var prev: Cycle? = null
+        while (true) {
+            val k = "%04d-%02d".format(y, m); if (k > keys.last()) break
+            val c = by[k]; val i = income[k]; val carry = prev?.bal?.remaining; prev = c
+            if (c != null) {
+                val a = Logic.aggregate(c); val pm = c.tx.filter { it.cat == "savings" }.sumOf { it.amt }.takeIf { it > 0 }
+                out += Flow(k, if (c.open) Track.OPEN else Track.TRACKED, i?.received, a.spent, i?.saved ?: pm?.let { it - (prevPm ?: 0.0) } ?: 0.0, pm, carry)
+                prevPm = pm ?: prevPm; run = null
+            } else {
+                val s = i?.saved; val r = i?.received; run = s?.let { (run ?: 0.0) + it }; prevPm = null
+                // no entries that month: whatever was not saved is taken as spent
+                out += Flow(k, if (s != null && r != null) Track.PARTIAL else Track.NONE, r, if (s != null && r != null) max(0.0, r - s) else null, s, run, carry)
+            }
+            if (++m > 12) { m = 1; y++ }
+        }
+        return out
     }
     private val ROMAN = Regex("\\s+(i{1,3}|iv|v|\\d+)$")
     fun itemName(t: Tx): String = t.name.trim().lowercase().replace(ROMAN, "").ifEmpty { "?" }

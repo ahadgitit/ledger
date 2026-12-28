@@ -62,8 +62,12 @@ class ScreenTest {
     @Test @Config(qualifiers = "w393dp-h2600dp-420dpi") fun weeks() = long("weeks", 1)
     @Test @Config(qualifiers = "w393dp-h3200dp-420dpi") fun months() { long("months", 1) { spending = 1 }; rule.onNodeWithText("Show all").performClick(); rule.waitForIdle(); rule.onNodeWithText("InDrive in", substring = true).assertExists() }
     @Test @Config(qualifiers = "w393dp-h852dp-420dpi") fun entries() { long("entries", 2); rule.onAllNodesWithText("lunch", substring = true, ignoreCase = true).onFirst().assertExists() }
-    @Test @Config(qualifiers = "w393dp-h4300dp-420dpi") fun plan() = long("plan", 3, PlanSettings(shopCap = 4000.0, lab = mapOf("food" to -20), planned = listOf(Planned(ym(todayNum() + 60), "Phone", 25000.0))))
-    @Test @Config(qualifiers = "w393dp-h5200dp-420dpi") fun insights() = long("insights", 4)
+    @Test @Config(qualifiers = "w393dp-h4300dp-420dpi") fun plan() = long("plan", 3, PlanSettings(shopCap = 4000.0, lab = mapOf("food" to -20), planned = listOf(Planned(ym(todayNum() + 60), "Phone", 25000.0)))).also { rule.onNodeWithText("a day until", substring = true).assertDoesNotExist(); rule.onNodeWithText("a day left", substring = true).assertDoesNotExist() }
+    @Test @Config(qualifiers = "w393dp-h5200dp-420dpi") fun insights() {
+        long("insights", 4); listOf("Money in, out and saved", "Groceries, renovation and home").forEach { rule.onNodeWithText(it).assertExists() }
+        rule.onNodeWithText("Right after payday").assertDoesNotExist(); rule.onAllNodesWithText("Renovation").onFirst().performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("InDrive each month", substring = true).performScrollTo().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.9f, height / 2f)) }; rule.waitForIdle(); rule.onNodeWithText("InDrive, ", substring = true).assertExists()
+    }
     @Test @Config(qualifiers = "w393dp-h1600dp-420dpi") fun cycle() = long("cycle", 0) { full = Full.Cycle }
     @Test @Config(qualifiers = "w393dp-h1400dp-420dpi") fun settings() = long("settings", 0) { full = Full.Settings }
     @Test @Config(qualifiers = "w320dp-h640dp-320dpi", fontScale = 1.3f) fun smallPhoneBigText() = long("small-today", 0)

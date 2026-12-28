@@ -3,8 +3,10 @@ package io.github.ahadgitit.ledger.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.ahadgitit.ledger.core.*
 import io.github.ahadgitit.ledger.data.*
@@ -28,12 +30,13 @@ import kotlin.math.abs
         if (tidy.size > 6) Small("and ${tidy.size - 6} more")
     }
 
-    val nm = remember(b) { Brain.normal(cyc, b.all) }; val done = nm.filter { !it.open }
-    Panel("A normal month", sub = "Without single buys of 10,000 or more and money that only passed through") {
-        Text(fmt(median(done.map { it.rest })), style = T.fig); Small("the middle of ${plural(done.size, "month")}", color = C.ink2)
-        Stacks(nm.map { listOf(it.rest, it.once) }, listOf(C.accent, C.grey), names, "Spending each month, usual and one-off"); Key("Usual" to C.accent, "One-off buys" to C.grey)
-        val un = nm.takeLast(4).filter { it.untracked > 0 }; if (un.isNotEmpty()) { Gap(8.dp); Rule(); Line("Untracked lately", fmt(un.sumOf { it.untracked }), sub = un.joinToString(", ") { "${it.label} ${group(it.untracked)}" }) }
-        nm.last().let { if (it.blank > 0) Line("Days with nothing logged", "${it.blank} of ${it.days}", sub = "in ${it.name}") }
+    val nm = remember(b) { Brain.normal(cyc, b.all) }; Money(b, nm)
+    Monthly(nav, b, "Groceries, renovation and home", listOf(Part("Groceries", C.cat("family/home")) { Brain.isGroceries(it) }, Part("Renovation", C.cat("shopping")) { it.cat == "renovation" }, Part("Home", C.cat("bills & subscriptions")) { it.cat == "family/home" && !Brain.isGroceries(it) }))
+    Monthly(nav, b, "Food", listOf(Part("Food", C.cat("food")) { it.cat == "food" }))
+    Monthly(nav, b, "InDrive", listOf(Part("InDrive", C.cat("indrive")) { Logic.rideOf(it) != null }))
+    if (nm.any { it.untracked > 0 }) Panel("Money you lost track of", sub = "Entries logged as untracked") {
+        Text(fmt(nm.sumOf { it.untracked }), style = T.fig); Small("since ${cyc[0].name}, with nothing logged on ${plural(nm.sumOf { it.blank }, "day")}", color = C.ink2)
+        Bars(nm.map { it.untracked }, names, "Untracked money each month", each = true) { i -> nav.entries("Untracked in ${cyc[i].name}", "Nothing logged on ${nm[i].blank} of ${nm[i].days} days", cyc[i].tx.filter { it.cat == "untracked" }) }
     }
 
     val yr = remember(b) { val from = b.today - 364; val span = minOf(365, b.today - cyc[0].start + 1); b.all.filter { it.day != null && it.day >= from && it.isSpend }.groupBy { it.cat }.mapValues { e -> e.value.sumOf { it.amt } / span * 365 }.entries.filter { it.value > 0 }.sortedByDescending { it.value } }
@@ -63,17 +66,38 @@ import kotlin.math.abs
         if (sk.isNotEmpty()) { Gap(8.dp); Small("Office rides you paid for yourself", color = C.ink2); Bars(sk.map { it.count.toDouble() }, sk.map { it.label }, "Office rides paid by yourself, by month", h = 104.dp) { i -> nav.entries("Office rides, ${sk[i].label}", span(sk[i].start, sk[i].end), b.all.filter { t -> t.day != null && t.day in sk[i].start..sk[i].end && Logic.rideOf(t)?.let { r -> sk[i].rides.any { it.day == r.day && it.amt == r.amt } } == true }) } }
     }
 
-    val hc = remember(b) { Brain.homeCosts(cyc) }
-    if (hc.any { it.total > 0 }) Panel("Home and family") {
-        val full = hc.filter { !it.open }; Text(fmt(median(full.map { it.groceries + it.small })), style = T.fig); Small("a normal month, big one-offs aside", color = C.ink2)
-        Stacks(hc.map { listOf(it.groceries, it.small, it.big) }, listOf(C.cat("family/home"), C.cat("indrive"), C.grey), names, "Home costs each month"); Key("Groceries" to C.cat("family/home"), "Small things" to C.cat("indrive"), "Big one-offs" to C.grey)
-    }
-
-    val sp = remember(b) { Brain.splurge(cyc, 4) }
-    if (sp.any { it.total > 0 }) Panel("Right after payday", sub = "Shopping, fun and toiletries") {
-        val t = sp.sumOf { it.total }; val e = sp.sumOf { it.early }; Text("${jround(e / t * 100)}%", style = T.fig); Small("of it goes in the first 4 days", color = C.ink2)
-        Stacks(sp.map { listOf(it.early, it.total - it.early) }, listOf(C.cat("shopping"), C.grey), names, "Shopping in the first four days and later") { i -> nav.entries("First 4 days, ${cyc[i].name}", fmt(sp[i].early), sp[i].rows) }; Key("First 4 days" to C.cat("shopping"), "Later" to C.grey)
-    }
     val one = remember(b) { Brain.oneOffs(cyc) }
     if (one.isNotEmpty()) Panel("Big single buys", right = { Text(fmt(one.sumOf { it.first.amt }), style = T.num) }) { one.take(8).forEach { (t, _) -> TxLine(t) { nav.edit(b, t) } } }
+}
+
+private class Part(val name: String, val color: Color, val of: (Tx) -> Boolean)
+/** What went to one thing, or a few, each month. Tap a month for its entries. */
+@Composable private fun Monthly(nav: Nav, b: Book, title: String, parts: List<Part>) {
+    val cyc = b.cycles; val tx = remember(b) { cyc.map { c -> parts.map { p -> c.tx.filter(p.of) } } }; if (tx.all { m -> m.all { it.isEmpty() } }) return
+    var tab by rememberSaveable(title) { mutableIntStateOf(0) }; val on = if (tab == 0) parts.indices.toList() else listOf(tab - 1)
+    val v = tx.map { m -> on.map { k -> m[k].sumOf { it.amt } } }; val sums = v.map { it.sum() }; val full = sums.filterIndexed { i, _ -> !cyc[i].open }; val mid = median(full); val had = sums.count { it > 0 }; val now = cyc.last()
+    Panel(title) {
+        if (parts.size > 1) { Chips { (listOf("All") + parts.map { it.name }).forEachIndexed { k, n -> Chip(n, tab == k) { tab = k } } }; Gap() }
+        Text(fmt(sums.last()), style = T.fig); Small("${if (now.open) "so far in" else "in"} ${now.name}", color = C.ink2)
+        Small((if (full.size > 1 && mid > 0) "A usual month is about ${fmt(r100(mid))}. " else "") + "${fmt(sums.sum())} in all since ${cyc[0].name}" + (if (had < cyc.size) ", in $had of ${plural(cyc.size, "month")}." else "."), Modifier.padding(top = 4.dp))
+        Stacks(v, on.map { parts[it].color }, cyc.map { it.label }, "$title each month: " + cyc.indices.joinToString { "${cyc[it].label} ${group(sums[it])}" }, each = true) { i -> nav.entries("${if (tab == 0) title else parts[tab - 1].name}, ${cyc[i].name}", fmt(sums[i]), on.flatMap { tx[i][it] }) }
+        if (on.size > 1) Key(*parts.map { it.name to it.color }.toTypedArray())
+    }
+}
+@Composable private fun Money(b: Book, nm: List<Brain.Normal>) {
+    val f = remember(b) { Brain.flows(b.cycles, b.income) }; if (f.size < 2) return
+    var sel by rememberSaveable { mutableIntStateOf(-1) }; val i = if (sel in f.indices) sel else f.lastIndex; val x = f[i]
+    val rec = f.sumOf { it.received ?: 0.0 }; val pm = f.lastOrNull { it.pm != null }?.pm; val spent = f.filter { it.known == Brain.Track.TRACKED || it.known == Brain.Track.OPEN }.sumOf { it.spent ?: 0.0 }; val saved = C.cat("bills & subscriptions")
+    Panel("Money in, out and saved", sub = "Each month since ${f[0].name}") {
+        Row { Kpi("Received", group(rec), Modifier.weight(1f)); Kpi("Spent", group(spent), Modifier.weight(1f)) }; Gap(10.dp)
+        Row { Kpi("Saved", pm?.let { group(it) } ?: "\u2013", Modifier.weight(1f)); Kpi("Kept of your pay", if (pm != null && rec > 0) "${jround(pm / rec * 100)}%" else "\u2013", Modifier.weight(1f)) }
+        FlowBars(f, i, "Pay received each month, split into saved, spent and left over", saved, C.cat("indrive")) { sel = it }
+        Row { Key("Saved" to saved, "Spent" to C.cat("indrive"), "Left over" to C.grey) }
+        Small("Pale orange is spending beyond that month\u2019s pay. The white line is the pay, the green line is Pay myself.", Modifier.padding(top = 6.dp)); Rule(8.dp)
+        Text(x.name + if (x.known == Brain.Track.OPEN) ", so far" else "", style = T.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+        Line("Received", x.received?.let { fmt(it) } ?: "not entered"); if (x.carry != null) Line("Left from the month before", fmtS(x.carry))
+        if (x.known == Brain.Track.NONE) Small("Spending and saving were not tracked that month.")
+        else { Line("Spent", fmt(x.spent ?: 0.0), sub = if (x.known == Brain.Track.PARTIAL) "an estimate: the pay less what was saved" else null); Line(if ((x.saved ?: 0.0) < 0) "Taken from Pay myself" else "Saved", fmt(x.saved ?: 0.0)); x.left?.let { Line(if (it >= 0) "Left over" else "From earlier money", fmt(it)) }; x.pm?.let { Line("Pay myself by then", fmt(it), strong = true) } }
+        val done = nm.filter { !it.open }; if (done.isNotEmpty()) { Rule(8.dp); Line("A normal month", fmt(median(done.map { it.rest })), sub = "without single buys of 10,000 or more") }
+    }
 }

@@ -131,7 +131,7 @@ object Forecast {
             cyc.map { Saved(it.start, it.name, pm(it)) }.filter { it.saved > 0 })
     }
 
-    class Budget(val dayLimit: Double?, val money: Double, val adv: Double, val bills: Double, val ess: Double, val ride: Double, val base: Double, val cap: Double?, val left: Double?, val kept: Double, val rec: Double, val short: Double)
+    class Budget(val money: Double, val adv: Double, val bills: Double, val ess: Double, val ride: Double, val base: Double, val cap: Double?, val left: Double?, val kept: Double, val rec: Double, val short: Double)
     fun compute(m: Model, s: PlanSettings, only0: Boolean): Budget {
         val food = !s.shopMode; val only = only0 && food
         val bills = m.bills.sumOf { if (it.on) it.amt else 0.0 }; val ess = if (only) 0.0 else m.ess.sumOf { it.amt }; val ride = if (only) 0.0 else r100(m.ride.amt)
@@ -141,26 +141,14 @@ object Forecast {
         val cap = if (only) 0.0 else if (food) s.shopCap else s.foodCap; val ft = m.foodToday
         // a food cap covers the days left, today included, and today's logged food is already out of Remaining
         val left = cap?.let { base - if (food) it else max(0.0, it - ft) }
-        val dayLimit = if (food) left?.let { (it + ft) / m.days } else cap?.let { it / m.days }
         val need = if (food) max(0.0, m.usualFood * m.days - ft) else 0.0
         val short = if (left == null) 0.0 else maxOf(0.0, need - left, -left)
-        return Budget(dayLimit, money, total, bills, ess, ride, base, cap, left, m.saved, if (short > 0) floor((m.saved - short) / 100) * 100 else m.saved, short)
+        return Budget(money, total, bills, ess, ride, base, cap, left, m.saved, if (short > 0) floor((m.saved - short) / 100) * 100 else m.saved, short)
     }
 
     class Due(val key: String, val label: String, val amt: Double, val day: Int?, val extra: Boolean)
-    /** The day's allowance on the Today tab. out is the last day the money covers at your usual pace. */
-    class Today(val m: Model, val free: Double, val spentToday: Double, val late: Double?, val range: Brain.PayRange?, val due: List<Due>, val out: Int?) {
-        fun per(pay: Int) = (free + spentToday) / max(1, pay - m.today)
-        val day get() = per(m.pay)
-        val left get() = day - spentToday
-    }
-    fun today(m: Model, cyc: List<Cycle>, s: PlanSettings): Today {
-        val free = compute(m, s.copy(shopMode = false), true).base
-        val spent = m.cur.tx.filter { it.day == m.today && Brain.everyday(it) }.sumOf { it.amt }
-        val late = Brain.lateDaily(cyc, m.today - m.cur.start, 4)
-        val due = m.bills.filter { it.on && it.amt > 0 }.map { Due(it.key, it.label.ifEmpty { "Bill" }, it.amt, if (it.extra) null else it.day, it.extra) }.sortedBy { it.day ?: Int.MAX_VALUE }
-        return Today(m, free, spent, late, Brain.paydayRange(cyc), due, if (late != null && late > 0) m.today + max(0, floor((free + spent) / late).toInt()) else null)
-    }
+    /** Bills still to pay this month, soonest first. */
+    fun due(m: Model): List<Due> = m.bills.filter { it.on && it.amt > 0 }.map { Due(it.key, it.label.ifEmpty { "Bill" }, it.amt, if (it.extra) null else it.day, it.extra) }.sortedBy { it.day ?: Int.MAX_VALUE }
 
     // ------------------------------------------------------------ savings outlook
     val LEVELS = listOf(-1 to "Lower", 0 to "Same", 1 to "Higher")

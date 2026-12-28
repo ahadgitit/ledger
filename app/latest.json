@@ -1,8 +1,8 @@
 {
- "code": 5,
- "name": "1.4",
- "file": "Ledger-1.4.apk",
- "size": 2283435,
- "sha256": "fb9165294dddd6fed23d7638c46fb7b44836769ecdb4e16f3ad11abdf22046f2",
- "notes": "Shows a message after each update"
+ "code": 6,
+ "name": "1.5",
+ "file": "Ledger-1.5.apk",
+ "size": 2299819,
+ "sha256": "88188151e89b39ba183125509d9331d76a94a547fc25429095e978576640b58d",
+ "notes": "Insights shows groceries, renovation, home, food and InDrive month by month, and money in, out and saved. No more daily or weekly left-to-spend figures."
 }

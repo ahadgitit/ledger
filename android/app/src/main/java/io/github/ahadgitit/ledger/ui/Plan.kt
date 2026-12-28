@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
     if (m == null) { Panel("Plan") { Small(b.noModel?.msg ?: "", color = C.ink2); if (b.noModel?.payday == true) { Gap(); Primary("Start the new month", Modifier.fillMaxWidth()) { nav.full = Full.Cycle } } }; return@Page }
     val s = b.plan; val set = nav.store::setPlan; val only = s.onlyFood && !s.shopMode
     val c = remember(m, s) { Forecast.compute(m, s, only) }; val full = remember(m, s) { Forecast.compute(m, s, false) }
-    Budget(m, s, c, only, set); FoodDays(b, m, s, c)
+    Budget(m, s, c, only, set); FoodDays(m)
     Bills(nav, m, s, full, set); Essentials(m, s, full, set); Advances(m, s, set)
     b.outlook?.let { o -> Lab(o, s, set); Outlook(m, o, s, set); Planned(m, o, s, set) }
     Ghost("Start a new month", Modifier.fillMaxWidth()) { nav.full = Full.Cycle }
@@ -38,8 +38,8 @@ private typealias SetPlan = ((PlanSettings) -> PlanSettings) -> Unit
         Row(verticalAlignment = Alignment.CenterVertically) { Small("Left for", Modifier.weight(1f), C.ink2); Seg(listOf("Food", "Shopping"), if (food) 0 else 1, Modifier.width(196.dp)) { i -> set { it.copy(shopMode = i == 1) } } }
         Gap(8.dp)
         if (c.left == null) { Text("Set your $cap cap", style = T.title); Small("Then this shows what is left for $what until ${dm(m.pay)}.", color = C.ink2) }
-        else { Text(fmtS(c.left), style = T.hero, maxLines = 1); val per = if (food) c.dayLimit ?: 0.0 else c.left / m.days; val usual = "You usually spend ${fmt(if (food) m.usualFood else m.usualShop)} a day."
-            Small(if (c.left < 0) "What is set aside below already comes to ${fmt(c.left)} more than you have until ${dm(m.pay)}. $usual" else "${fmt(per)} a day until ${dm(m.pay)}, ${plural(m.days, "day")}. $usual", color = C.ink2) }
+        else { Text(fmtS(c.left), style = T.hero, maxLines = 1); val usual = "You usually spend about ${fmt(r100((if (food) m.usualFood else m.usualShop) * m.days))} on $what in that time."
+            Small(if (c.left < 0) "What is set aside below already comes to ${fmt(c.left)} more than you have until ${dm(m.pay)}. $usual" else "until ${dm(m.pay)}. $usual", color = C.ink2) }
         Gap()
         if (!only) { MoneyField(if (food) s.shopCap else s.foodCap, "Your $cap cap until payday", hint = "not set") { v -> set { if (food) it.copy(shopCap = v) else it.copy(foodCap = v) } }; Gap(8.dp) }
         Rule(6.dp)
@@ -53,10 +53,10 @@ private typealias SetPlan = ((PlanSettings) -> PlanSettings) -> Unit
         if (food) Toggle("Only food", s.onlyFood, "Leaves out essentials, InDrive and shopping") { v -> set { it.copy(onlyFood = v) } }
     }
 }
-@Composable private fun FoodDays(b: Book, m: Forecast.Model, s: PlanSettings, c: Forecast.Budget) {
-    val from = max(m.cur.start, m.today - 29); val d = (from..m.today).toList(); val v = d.map { m.foodByDay[it] ?: 0.0 }; val lim = if (!s.shopMode) c.dayLimit else s.foodCap?.let { it / m.days }
+@Composable private fun FoodDays(m: Forecast.Model) {
+    val from = max(m.cur.start, m.today - 29); val d = (from..m.today).toList(); val v = d.map { m.foodByDay[it] ?: 0.0 }
     Panel("Food a day", sub = "This month so far, ${fmt(v.sum() / max(1, d.size))} a day") {
-        Bars(v, d.mapIndexed { i, x -> if (d.size <= 9 || i % 5 == 0) "${ymd(x).d}" else "" }, "Food spent each day this month", line = lim?.takeIf { it > 0 }, lineText = lim?.takeIf { it > 0 }?.let { "${short(it)} a day left" }, color = { if (d[it] == m.today) C.accent else C.cat("food") })
+        Bars(v, d.mapIndexed { i, x -> if (d.size <= 9 || i % 5 == 0) "${ymd(x).d}" else "" }, "Food spent each day this month", color = { if (d[it] == m.today) C.accent else C.cat("food") })
         Gap(6.dp); Line("Spent on food today", fmt(m.foodToday))
     }
 }

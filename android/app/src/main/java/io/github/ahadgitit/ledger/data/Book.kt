@@ -19,7 +19,7 @@ class Book(sheet: Rows, income: Rows, val jobs: List<Job>, val plan: PlanSetting
     private val forecast: Any = Forecast.model(all, cycles, today, plan)
     val model: Forecast.Model? = forecast as? Forecast.Model
     val noModel: Forecast.NoModel? = forecast as? Forecast.NoModel
-    val now: Forecast.Today? = model?.let { Forecast.today(it, cycles, plan) }
+    val due: List<Forecast.Due> = model?.let { Forecast.due(it) }.orEmpty()
     val outlook: Forecast.Outlook? by lazy { model?.let { Forecast.outlook(it, plan) } }
     val names: List<String> by lazy { all.asReversed().map { it.name.trim() }.distinctBy { it.lowercase() } }
     /** Rows not in the sheet yet: the last entries of the latest month, one for each waiting item. */

@@ -37,7 +37,7 @@ import kotlin.math.min
         Money(nav, b)
         val tw = remember(b, prefs.dow) { if (b.cycles.isEmpty()) null else Brain.weekly(b.all, b.cycles, b.today, prefs.dow, false).list }
         if (!tw.isNullOrEmpty()) ThisWeek(nav, b, tw)
-        b.now?.let { Due(nav, b, it) }
+        Due(nav, b)
         LastDays(nav, b)
         Panel("Latest entries", right = { LinkText("All") { nav.tab = 2 } }) {
             val l = remember(b) { b.all.asReversed().take(6) }
@@ -80,10 +80,10 @@ fun aboveSavings(d: Double) = if (abs(d) < 1) "same as savings" else "${group(ab
     }
 }
 
-@Composable private fun Due(nav: Nav, b: Book, n: Forecast.Today) {
-    if (n.due.isEmpty()) return
-    Panel("Still to pay", sub = "${fmt(n.due.sumOf { it.amt })} before ${dm(n.m.pay)}, still inside Remaining") {
-        n.due.forEach { d ->
+@Composable private fun Due(nav: Nav, b: Book) {
+    if (b.due.isEmpty()) return
+    Panel("Still to pay", sub = "${fmt(b.due.sumOf { it.amt })} before ${dm(b.model!!.pay)}, still inside Remaining") {
+        b.due.forEach { d ->
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(d.label, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis); Small(listOfNotNull(group(d.amt), d.day?.let { "usually around the ${ordinal(ymd(it).d)}" }).joinToString(" \u00b7 ")) }
                 Ghost("Log paid") { nav.add(billLine(b, d)) }
