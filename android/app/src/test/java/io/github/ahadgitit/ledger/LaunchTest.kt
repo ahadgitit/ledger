@@ -51,6 +51,11 @@ class LaunchTest {
             rule.waitForIdle(); rule.onNodeWithText("Undo").performClick(); until("undo") { app.store.book.value!!.all.size == n }
         }
     }
+    @Test fun theFirstOpeningAfterAnUpdateSaysSoOnce() {
+        connected(); app.store.setPrefs { it.copy(connected = true, seen = 0) }; val t = "This is Ledger ${BuildConfig.VERSION_NAME}."
+        ActivityScenario.launch(MainActivity::class.java).use { rule.waitForIdle(); rule.onNodeWithText(t, substring = true).assertExists() }
+        ActivityScenario.launch(MainActivity::class.java).use { rule.waitForIdle(); rule.onNodeWithText(t, substring = true).assertDoesNotExist() }
+    }
     @Test fun sharedTextAddsWithoutTheApp() {
         connected(); val n = app.store.book.value!!.all.size
         ActivityScenario.launch<AddActivity>(Intent(app, AddActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "dinner 900 pizza")).use {

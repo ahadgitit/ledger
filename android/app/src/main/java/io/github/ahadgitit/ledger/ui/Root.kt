@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.ahadgitit.ledger.BuildConfig
 import io.github.ahadgitit.ledger.core.*
 import io.github.ahadgitit.ledger.data.*
 import kotlinx.coroutines.launch
@@ -25,6 +26,11 @@ private val TABS = listOf("Today" to Ico.today, "Spending" to Ico.spending, "Ent
         // the undo outlives the screen that offered it
         if (r == SnackbarResult.ActionPerformed) m.run?.let { store.run(it) }
     } } }
+    // the first opening after an update says that it worked
+    if (updates != null) LaunchedEffect(Unit) {
+        val p = store.prefs.value; if (p.seen >= BuildConfig.VERSION_CODE) return@LaunchedEffect
+        store.setPrefs { it.copy(seen = BuildConfig.VERSION_CODE) }; if (p.connected) bar.showSnackbar("Updated. This is Ledger ${BuildConfig.VERSION_NAME}.", duration = SnackbarDuration.Long)
+    }
     val b = book; val full = nav.full
     BackHandler(full != null || nav.tab != 0) { if (nav.full != null) nav.full = null else nav.tab = 0 }
     Scaffold(

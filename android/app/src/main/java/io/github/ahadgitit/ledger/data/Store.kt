@@ -17,7 +17,7 @@ import kotlin.math.abs
 @Serializable data class Copy(val rows: List<List<String>> = emptyList(), val income: List<List<String>> = emptyList(), val at: Long = 0)
 @Serializable data class Prefs(
     val lock: Boolean = false, val hideWidget: Boolean = false, val remind: Boolean = false, val remindAt: Int = 21, val dow: Int = 1, val everyday: Boolean = false,
-    val settled: Map<String, Int> = emptyMap(), val skipped: Set<String> = emptySet(), val connected: Boolean = false, val ridesOff: Boolean = false,
+    val settled: Map<String, Int> = emptyMap(), val skipped: Set<String> = emptySet(), val connected: Boolean = false, val ridesOff: Boolean = false, val seen: Int = 0,
 )
 /** busy: reading or writing. signIn: Google wants the person to agree first. error: why the last try failed. */
 data class Status(val busy: Boolean = false, val signIn: Boolean = false, val error: String? = null, val at: Long = 0, val loaded: Boolean = false)

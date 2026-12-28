@@ -1,8 +1,8 @@
 {
- "code": 4,
- "name": "1.3",
- "file": "Ledger-1.3.apk",
- "size": 2283439,
- "sha256": "dc4b3cd386a68e7b7708d7eb83230ae71402ed52dcd4ad06d18eb2a822c05323",
- "notes": "Ledger can now update itself"
+ "code": 5,
+ "name": "1.4",
+ "file": "Ledger-1.4.apk",
+ "size": 2283435,
+ "sha256": "fb9165294dddd6fed23d7638c46fb7b44836769ecdb4e16f3ad11abdf22046f2",
+ "notes": "Shows a message after each update"
 }
