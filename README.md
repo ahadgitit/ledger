@@ -27,7 +27,8 @@ Pages at **https://ahadgitit.github.io/ledger/**.
   before fills in its usual category, payment mode and recent descriptions.
   Categories include **Bills & subscriptions** (Claude, internet, Amazon, YouTube, Netflix, foodpanda), **Laundry** and **Toiletries** (shaving, deodorant, shampoo, lip balm, toothbrushes, socks, haircuts); **Utilities** is for what is left (repairs, medicine, fees, gas). Loans and advance payments go under Loaned. Typing a name picks the category from your history, or guesses it from these words.
   InDrive rides have their own **InDrive** category (shown in orange); Transport is for other travel
-  such as the monthly transport fee. Typing an InDrive name picks InDrive automatically.
+  such as the monthly transport fee. Typing an InDrive name picks InDrive automatically. Every ride figure (Overview, Forecast,
+  the rides Touheed skipped) counts the rows in this category, whatever they are named.
   - The row goes into columns A to F, right after the last entry of the latest month. It is
     read back to check it landed, and **Undo** clears it again.
   - Amounts are written as numbers, money in as a negative number, and dates as

@@ -322,6 +322,7 @@ line.axis{stroke:var(--axis);stroke-width:1}
 .rides-s span{color:var(--ink-2)}
 .rides-s b{font:600 12px var(--font-num)}
 .bar-cur{fill:var(--c1)}.bar-prev{fill:var(--c2)}.bar-n{fill:var(--cn)}
+.rides-all{margin-top:10px}
 .rlist{list-style:none;margin:10px 0 0;padding:0}
 .rlist li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;padding:5px 0;border-top:1px solid var(--grid);font-size:12px;align-items:baseline}
 .rd-d{font:11px var(--font-num);color:var(--muted)}

@@ -60,7 +60,7 @@ class ScreenTest {
 
     @Test @Config(qualifiers = "w393dp-h1900dp-420dpi") fun today() { long("today", 0); rule.onNodeWithText("Left to spend today").assertDoesNotExist(); listOf("Remaining", "Savings", "In ABL", "Sadapay", "Cash").forEach { rule.onNodeWithText(it).assertExists() } }
     @Test @Config(qualifiers = "w393dp-h2600dp-420dpi") fun weeks() = long("weeks", 1)
-    @Test @Config(qualifiers = "w393dp-h3200dp-420dpi") fun months() = long("months", 1) { spending = 1 }
+    @Test @Config(qualifiers = "w393dp-h3200dp-420dpi") fun months() { long("months", 1) { spending = 1 }; rule.onNodeWithText("Show all").performClick(); rule.waitForIdle(); rule.onNodeWithText("InDrive in", substring = true).assertExists() }
     @Test @Config(qualifiers = "w393dp-h852dp-420dpi") fun entries() { long("entries", 2); rule.onAllNodesWithText("lunch", substring = true, ignoreCase = true).onFirst().assertExists() }
     @Test @Config(qualifiers = "w393dp-h4300dp-420dpi") fun plan() = long("plan", 3, PlanSettings(shopCap = 4000.0, lab = mapOf("food" to -20), planned = listOf(Planned(ym(todayNum() + 60), "Phone", 25000.0))))
     @Test @Config(qualifiers = "w393dp-h5200dp-420dpi") fun insights() = long("insights", 4)

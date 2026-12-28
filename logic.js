@@ -249,6 +249,7 @@ const Logic=(function(){
     const usable=avail>0?avail-buffer:0;
     return {remaining:bal.remaining,due:due,later:later,avail:avail,buffer:buffer,usable:usable,days:days,perDay:usable/days,payday:pay,from:from,short:avail<0?-avail:0};
   }
+  // a ride is a row in the InDrive category; the name is only used to label it
   const RIDE_RE=/in\s*-?\s*drive/i;
   function place(s){
     s=String(s||'').replace(/\s+/g,' ').trim();
@@ -257,9 +258,7 @@ const Logic=(function(){
     return s.charAt(0).toUpperCase()+s.slice(1);
   }
   function rideOf(t){
-    if(!(t.amt>0)) return null;
-    if(t.cat==='influx'||t.cat==='transfer'||t.cat==='savings'||t.cat==='loaned') return null;
-    if(!RIDE_RE.test(t.name)&&!RIDE_RE.test(t.desc)) return null;
+    if(!(t.amt>0)||t.cat!=='indrive') return null;
     let d=t.desc.toLowerCase();
     const tags=[];
     if(/\babsent\b/.test(d)) tags.push('Touheed absent');

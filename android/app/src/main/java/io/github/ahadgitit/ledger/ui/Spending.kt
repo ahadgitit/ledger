@@ -85,7 +85,7 @@ import kotlin.math.min
     if (bills.isNotEmpty()) Panel("Bills") { bills.forEach { x -> Line(x.label, group(x.amount), sub = if (x.status == "paid") x.day?.let { "Paid ${dm(it)}" } ?: "Paid" else if (c.open) "Not paid yet" + (x.day?.let { ", usually around the ${ordinal(ymd(it).d)}" } ?: "") else "Not logged in ${c.name}", color = if (x.status == "paid") C.ink else C.muted) } }
     Panel("Largest") { c.tx.filter { it.isSpend && it.amt > 0 }.sortedByDescending { it.amt }.take(8).forEach { t -> TxLine(t, t.row in b.waiting) { nav.edit(b, t) } } }
     val rides = remember(b, i) { Logic.rides(c.tx) }
-    if (rides.isNotEmpty()) Panel("InDrive", sub = "${plural(rides.size, "ride")}, ${fmt(rides.sumOf { it.amt })}, ${fmt(rides.sumOf { it.amt } / rides.size)} each") {
+    if (rides.isNotEmpty()) Panel("InDrive", sub = "${plural(rides.size, "ride")}, ${fmt(rides.sumOf { it.amt })}, ${fmt(rides.sumOf { it.amt } / rides.size)} each", right = { LinkText("Show all") { nav.entries("InDrive in ${c.name}", "${plural(rides.size, "ride")}, ${fmt(rides.sumOf { it.amt })}", c.tx.filter { Logic.rideOf(it) != null }) } }) {
         rides.groupBy { it.route }.entries.sortedByDescending { e -> e.value.sumOf { it.amt } }.take(6).forEach { (k, v) -> Line(k, group(v.sumOf { it.amt }), sub = plural(v.size, "ride")) }
         val off = rides.count { it.office }; if (off > 0) { Rule(6.dp); Line("To or from the office", plural(off, "ride")) }
     }

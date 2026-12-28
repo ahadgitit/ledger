@@ -308,7 +308,7 @@
   function ridesPanel(){
     var R=M.rides[M.i],RP=M.prev?M.rides[M.i-1]:null;
     if(!M.rides.some(function(r){return r.count;})) return '';
-    var rows=R.list.slice().reverse().slice(0,6).map(function(r){
+    var rows=R.list.slice().reverse().slice(0,U.ridesAll?Infinity:6).map(function(r){
       var route=r.from&&r.to?r.from+' → '+r.to:r.to?'→ '+r.to:r.from?r.from+' →':(r.note||(r.office?'Office trip':'–'));
       return '<li><span class="rd-d">'+esc(r.day!=null?fmtDay(r.day):'')+'</span><span class="rd-r">'+esc(route)+r.tags.map(function(g){return '<em>'+esc(g)+'</em>';}).join('')+'</span><span class="rd-v">'+esc(fmt(r.amt))+'</span></li>';
     }).join('');
@@ -317,7 +317,8 @@
       '<div class="rides"><div class="rides-c"><div id="rides-chart"></div></div><div class="rides-s">'+
         '<div><span>Avg fare</span><b>'+(R.count?esc(fmt(R.total/R.count)):'–')+'</b></div><div><span>Office trips</span><b>'+R.officeN+'</b></div>'+
         '<div><span>Share of transport</span><b>'+((M.A.by['InDrive']||0)+(M.A.by['Transport']||0)>0?pct(R.total,(M.A.by['InDrive']||0)+(M.A.by['Transport']||0))+'%':'–')+'</b></div></div></div>'+
-      (rows?'<ul class="rlist">'+rows+'</ul>':'<div class="empty">No rides this '+M.unit+'.</div>'),{cls:'s6'});
+      (rows?'<ul class="rlist">'+rows+'</ul>':'<div class="empty">No rides this '+M.unit+'.</div>')+
+      (R.count>6?'<button type="button" class="btn sm rides-all" data-rides-all aria-expanded="'+!!U.ridesAll+'">'+(U.ridesAll?'Show latest 6':'Show all '+R.count)+'</button>':''),{cls:'s6'});
   }
   // InDrive rides Touheed should have given, at his per-ride rate
   var TOUHEED_RATE=650;
@@ -361,7 +362,7 @@
     n.push('Bills are picked out of the Expense and Description columns: Claude, internet, Amazon, foodpanda, YouTube and Netflix. A bill is still due when it was paid in an earlier period but not yet in this one.');
     n.push('Bill amounts can be edited. A paid bill\u2019s amount is changed in its row of the sheet; an amount still due is your estimate, shared with the Forecast tab.');
     n.push('Payment rails count only ABL, Sadapay and Cash.');
-    n.push('InDrive rides are rows named InDrive, or with InDrive in the description; the route is read from the description.');
+    n.push('InDrive rides are the rows in the InDrive category, whatever they are named; the route is read from the description.');
     return '<details class="notes"><summary>Methodology</summary>'+n.map(function(x){return '<p>'+esc(x)+'</p>';}).join('')+'</details>';
   }
 
@@ -1008,6 +1009,7 @@
     if((b=t.closest('[data-ex-cat]'))){toggle(U.ex.cats,b.getAttribute('data-ex-cat'));render();return;}
     if((b=t.closest('[data-ex-mode]'))){toggle(U.ex.modes,b.getAttribute('data-ex-mode'));render();return;}
     if((b=t.closest('[data-ex-min]'))){U.ex.min=+b.getAttribute('data-ex-min');render();return;}
+    if(t.closest('[data-rides-all]')){U.ridesAll=!U.ridesAll;render();b=$('[data-rides-all]');if(b) b.focus({preventScroll:true});return;}
     if(t.closest('[data-fx]')){U.fx=!U.fx;render();return;}
     if(t.closest('[data-ex-reset]')){U.ex.cats=[];U.ex.modes=[];U.ex.min=0;U.ex.q='';render();return;}
     if((b=t.closest('th[data-sort]'))){var sk=b.getAttribute('data-sort');if(U.ex.sort===sk) U.ex.dir=-U.ex.dir;else{U.ex.sort=sk;U.ex.dir=sk==='name'?1:-1;}exTable();return;}

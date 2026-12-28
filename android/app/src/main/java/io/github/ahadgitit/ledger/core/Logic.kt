@@ -211,6 +211,7 @@ object Logic {
     }
 
     // ------------------------------------------------------------ rides
+    // a ride is a row in the InDrive category; the name is only used to label it
     private val RIDE_RE = Regex("in\\s*-?\\s*drive", RegexOption.IGNORE_CASE)
     class Ride(val day: Int?, val amt: Double, val from: String, val to: String, val note: String, val tags: List<String>, val office: Boolean) {
         val route get() = when { from.isNotEmpty() && to.isNotEmpty() -> "$from \u2192 $to"; to.isNotEmpty() -> "\u2192 $to"; from.isNotEmpty() -> "$from \u2192"; note.isNotEmpty() -> note; office -> "Office trip"; else -> "\u2013" }
@@ -221,8 +222,7 @@ object Logic {
         return s.replaceFirstChar { it.uppercase() }
     }
     fun rideOf(t: Tx): Ride? {
-        if (t.amt <= 0 || t.cat == "influx" || t.cat == "transfer" || t.cat == "savings" || t.cat == "loaned") return null
-        if (!RIDE_RE.containsMatchIn(t.name) && !RIDE_RE.containsMatchIn(t.desc)) return null
+        if (t.amt <= 0 || t.cat != "indrive") return null
         var d = t.desc.lowercase(); val tags = ArrayList<String>()
         if (Regex("\\babsent\\b").containsMatchIn(d)) tags += "Touheed absent"
         if (Regex("\\bweekend\\b").containsMatchIn(d)) tags += "Weekend"

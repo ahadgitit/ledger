@@ -42,7 +42,6 @@ object Forecast {
     private val BILL_RE = Regex("claude|internet|amazon|youtube|netflix|subscri")
     private val NOT_DAILY = setOf("savings", "transfer", "influx", "loaned", "family/home", "renovation")
     private val PEOPLE_RE = Regex("tou?heed|tohid|\\bmama\\b|advance pay|\\btransport\\b")
-    private val RIDE_RE = Regex("in\\s*-?\\s*drive")
 
     class Hist(val name: String, val len: Int) {
         var food = 0.0; var shop = 0.0; var untracked = 0.0; var ride = 0.0; val ess = hashMapOf("laundry" to 0.0, "groom" to 0.0); val lumps = ArrayList<Double>()
@@ -61,7 +60,7 @@ object Forecast {
                 if (t.cat == "untracked") { h.untracked += t.amt; continue }
                 // not everyday spending: savings, money moved, Touheed, Mama, renovation, bills, rides
                 if (t.cat in NOT_DAILY || PEOPLE_RE.containsMatchIn(s) || BILL_RE.containsMatchIn(s) || t.cat == "bills & subscriptions") continue
-                if (RIDE_RE.containsMatchIn(s) || t.cat == "indrive" || t.cat == "transport") continue
+                if (t.cat == "indrive" || t.cat == "transport") continue
                 val e = ESS.firstOrNull { it.cat == t.cat } ?: ESS.firstOrNull { it.re.containsMatchIn(s) }
                 if (e != null) h.ess[e.k] = h.ess[e.k]!! + t.amt else if (t.amt >= 10000) h.lumps += t.amt
             }
