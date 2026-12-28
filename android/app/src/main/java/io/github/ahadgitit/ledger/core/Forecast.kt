@@ -138,7 +138,8 @@ object Forecast {
         val adv = s.adv[m.id].orEmpty(); val total = adv.values.sumOf { it.amt }
         // an advance already logged in the sheet lowered Remaining, but it is paid out of Pay myself
         val money = m.remaining + adv.values.sumOf { if (it.logged) it.amt else 0.0 }; val base = money - bills - ess - ride
-        val cap = if (only) 0.0 else if (food) s.shopCap else s.foodCap; val ft = m.foodToday
+        // no shopping cap means nothing is kept for shopping
+        val cap = if (only) 0.0 else if (food) s.shopCap ?: 0.0 else s.foodCap; val ft = m.foodToday
         // a food cap covers the days left, today included, and today's logged food is already out of Remaining
         val left = cap?.let { base - if (food) it else max(0.0, it - ft) }
         val need = if (food) max(0.0, m.usualFood * m.days - ft) else 0.0

@@ -1,8 +1,8 @@
 {
- "code": 8,
- "name": "1.7",
- "file": "Ledger-1.7.apk",
+ "code": 9,
+ "name": "1.8",
+ "file": "Ledger-1.8.apk",
  "size": 2299823,
- "sha256": "8b32d1d12d16994bb1d9c73f373473e46d7cf481e4c60246f8879b4b6e8573e0",
- "notes": "Weeks: a line for every payday, and a table of what each week went on in place of After payday."
+ "sha256": "1dcb9193014b3df9058f61c106ca5d4dbe87bf510554ee32c4c0293bd63f33ea",
+ "notes": "Plan: food per day until payday, and the shopping cap counts as zero until you set one."
 }

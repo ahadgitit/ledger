@@ -76,7 +76,8 @@ class ScreenTest {
     @Test @Config(qualifiers = "w393dp-h1600dp-420dpi") fun cycle() = long("cycle", 0) { full = Full.Cycle }
     @Test @Config(qualifiers = "w393dp-h1400dp-420dpi") fun settings() = long("settings", 0) { full = Full.Settings }
     @Test @Config(qualifiers = "w320dp-h640dp-320dpi", fontScale = 1.3f) fun smallPhoneBigText() = long("small-today", 0)
-    @Test @Config(qualifiers = "w320dp-h2400dp-320dpi", fontScale = 1.3f) fun smallPhoneBigTextPlan() = long("small-plan", 3)
+    @Test @Config(qualifiers = "w320dp-h2400dp-320dpi", fontScale = 1.3f) fun smallPhoneBigTextPlan() { val n = app(3); shot("small-plan"); val m = n.store.book.value!!.model!!; val left = Forecast.compute(m, PlanSettings(), false).left!!
+        rule.onNodeWithText("Food per day").assertExists(); rule.onAllNodesWithText(fmt(kotlin.math.floor(maxOf(0.0, left) / m.days))).onFirst().assertExists(); rule.onNodeWithText("Set your shopping cap").assertDoesNotExist() }
     @Test @Config(qualifiers = "w320dp-h5200dp-320dpi", fontScale = 1.3f) fun smallPhoneBigTextInsights() { long("small-insights", 4); rule.onNodeWithText("Show all", substring = true).performClick(); rule.waitForIdle(); rule.onNodeWithText("Show the last 6 months").assertExists() }
 
     private fun panel(s: Store, sheet: Sheet, n: Nav = Nav(s)) = show { Box(Modifier.fillMaxSize().background(C.bg), Alignment.BottomCenter) { SheetBody(n, s.book.value!!, sheet) } }

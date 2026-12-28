@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ahadgitit.ledger.core.*
 import io.github.ahadgitit.ledger.data.*
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -41,13 +42,14 @@ private typealias SetPlan = ((PlanSettings) -> PlanSettings) -> Unit
         else { Text(fmtS(c.left), style = T.hero, maxLines = 1); val usual = "You usually spend about ${fmt(r100((if (food) m.usualFood else m.usualShop) * m.days))} on $what in that time."
             Small(if (c.left < 0) "What is set aside below already comes to ${fmt(c.left)} more than you have until ${dm(m.pay)}. $usual" else "until ${dm(m.pay)}. $usual", color = C.ink2) }
         Gap()
-        if (!only) { MoneyField(if (food) s.shopCap else s.foodCap, "Your $cap cap until payday", hint = "not set") { v -> set { if (food) it.copy(shopCap = v) else it.copy(foodCap = v) } }; Gap(8.dp) }
+        if (!only) { MoneyField(if (food) s.shopCap else s.foodCap, "Your $cap cap until payday", hint = if (food) "0" else "not set") { v -> set { if (food) it.copy(shopCap = v) else it.copy(foodCap = v) } }; Gap(8.dp) }
         Rule(6.dp)
         Line("Remaining", fmtS(m.remaining), sub = "column G of the sheet")
         Line("Left for $what", c.left?.let { fmtS(it) } ?: "\u2013", strong = true)
+        if (food && c.left != null) Line("Food per day", fmt(floor(max(0.0, c.left) / m.days)), sub = "for the ${plural(m.days, "day")} until ${dm(m.pay)}, today included", strong = true)
         c.money.minus(m.remaining).takeIf { it != 0.0 }?.let { Line("Advances already logged", "+" + group(it), sub = "paid out of Pay myself") }
         Line("Bills to pay", "\u2212" + group(c.bills))
-        if (!only) { Line("Essentials", "\u2212" + group(c.ess)); Line("InDrive, expected", "\u2212" + group(c.ride), sub = "${plural(m.ride.days, "day")} at your recent pace"); Line("Your $cap cap", c.cap?.let { "\u2212" + group(it) } ?: "not set") }
+        if (!only) { Line("Essentials", "\u2212" + group(c.ess)); Line("InDrive, expected", "\u2212" + group(c.ride), sub = "${plural(m.ride.days, "day")} at your recent pace"); Line("Your $cap cap", c.cap?.let { if (it == 0.0) "0" else "\u2212" + group(it) } ?: "not set") }
         Rule(6.dp); Line("Pay myself", fmt(c.kept), sub = if (c.adv > 0) "The ${fmt(c.adv)} advance comes back next payday" else null)
         if (c.rec != c.kept) Line("Recommended Pay myself", fmt(c.rec), sub = "This month runs ${fmt(c.short)} short at your usual pace")
         if (food) Toggle("Only food", s.onlyFood, "Leaves out essentials, InDrive and shopping") { v -> set { it.copy(onlyFood = v) } }
